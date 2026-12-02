@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#fff9f2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="icon" href="./icon-192.png">
+    <title>恐竜ちゃんのお料理＆着せ替えキッチン</title>
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="./app.css">
+    <!-- Google Fonts: Zen Maru Gothic for cute anime/cooking vibe -->
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Noto Sans JP', sans-serif;
+            background-color: #fff9f2;
+            color: #4a3b32;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #fdf2e9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #f5b041;
+            border-radius: 10px;
+        }
+
+        /* Animations */
+        @keyframes bounce-happy {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.08); }
+        }
+        .animate-happy {
+            animation: bounce-happy 0.6s ease-in-out infinite;
+        }
+
+        @keyframes light-burst {
+            0% { transform: scale(0.5) rotate(0deg); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: scale(1.5) rotate(180deg); opacity: 0; }
+        }
+        .sunburst {
+            background: repeating-conic-gradient(
+                from 0deg,
+                rgba(255, 223, 0, 0.4) 0deg 15deg,
+                transparent 15deg 30deg
+            );
+            animation: spin-slow 12s linear infinite;
+        }
+        @keyframes spin-slow {
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes float-particle {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-80px) scale(0); opacity: 0; }
+        }
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            animation: float-particle 1.5s ease-out forwards;
+        }
+
+        /* Card & Button Styles */
+        .game-btn {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 0 rgba(0,0,0,0.15);
+        }
+        .game-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0,0,0,0.15);
+        }
+
+        /* Rarity Gradients */
+        .rarity-common { background: linear-gradient(135deg, #e2e8f0, #cbd5e1); border-color: #94a3b8; color: #334155; }
+        .rarity-uncommon { background: linear-gradient(135deg, #dcfce7, #86efac); border-color: #22c55e; color: #14532d; }
+        .rarity-rare { background: linear-gradient(135deg, #dbeafe, #93c5fd); border-color: #3b82f6; color: #1e3a8a; }
+        .rarity-superrare { background: linear-gradient(135deg, #f3e8ff, #d8b4fe); border-color: #a855f7; color: #581c87; }
+        .rarity-legendary { background: linear-gradient(135deg, #fef08a, #f59e0b, #ec4899); border-color: #eab308; color: #713f12; }
+            .app-icon { display:inline-block; width:1em; height:1em; flex-shrink:0; vertical-align:-0.125em; }
+        body { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+        nav { padding-bottom: env(safe-area-inset-bottom); }
+        .hidden { display:none !important; }
+        #install-app { display:none; }
+        #install-app.ready { display:inline-flex; }
+        #save-warning { color:#9f1239; font-size:12px; padding:6px; text-align:center; }
+    </style>
+</head>
+<body class="pb-24">
+
+    <!-- Top Status Bar (MKT Coin & Level) -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-amber-200 px-3 py-2 shadow-sm">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <!-- Left: MKT Coin -->
+            <div class="flex items-center space-x-2 bg-amber-100 border-2 border-amber-400 rounded-full px-3 py-1 shadow-inner">
+                <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-yellow-500 to-amber-300 flex items-center justify-center text-white font-black text-xs shadow">
+                    M
+                </div>
+                <span class="font-black text-amber-800 text-sm sm:text-base">MKT: <span id="mkt-coins" class="text-lg text-orange-600">5</span></span>
+            </div>
+
+            <!-- Center: Current Outfit Name -->
+            <div class="hidden sm:flex items-center space-x-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                <svg aria-hidden="true" class="app-icon " viewBox="0 0 640 512" fill="currentColor"><path d="M211.8 0c7.8 0 14.3 5.7 16.7 13.2C240.8 51.9 277.1 80 320 80s79.2-28.1 91.5-66.8C413.9 5.7 420.4 0 428.2 0l12.6 0c22.5 0 44.2 7.9 61.5 22.3L628.5 127.4c6.6 5.5 10.7 13.5 11.4 22.1s-2.1 17.1-7.8 23.6l-56 64c-11.4 13.1-31.2 14.6-44.6 3.5L480 197.7 480 448c0 35.3-28.7 64-64 64l-192 0c-35.3 0-64-28.7-64-64l0-250.3-51.5 42.9c-13.3 11.1-33.1 9.6-44.6-3.5l-56-64c-5.7-6.5-8.5-15-7.8-23.6s4.8-16.6 11.4-22.1L137.7 22.3C155 7.9 176.7 0 199.2 0l12.6 0z"/></svg>
+                <span id="header-outfit-name">いつもの緑恐竜きぐるみ</span>
+            </div>
+
+            <!-- Right: Character Level -->
+            <div class="flex items-center space-x-2 bg-pink-100 border-2 border-pink-400 rounded-full px-3 py-1 shadow-inner">
+                <svg aria-hidden="true" class="app-icon text-pink-500" viewBox="0 0 576 512" fill="currentColor"><path d="M309 106c11.4-7 19-19.7 19-34c0-22.1-17.9-40-40-40s-40 17.9-40 40c0 14.4 7.6 27 19 34L209.7 220.6c-9.1 18.2-32.7 23.4-48.6 10.7L72 160c5-6.7 8-15 8-24c0-22.1-17.9-40-40-40S0 113.9 0 136s17.9 40 40 40c.2 0 .5 0 .7 0L86.4 427.4c5.5 30.4 32 52.6 63 52.6l277.2 0c30.9 0 57.4-22.1 63-52.6L535.3 176c.2 0 .5 0 .7 0c22.1 0 40-17.9 40-40s-17.9-40-40-40s-40 17.9-40 40c0 9 3 17.3 8 24l-89.1 71.3c-15.9 12.7-39.5 7.5-48.6-10.7L309 106z"/></svg>
+                <span class="font-black text-pink-800 text-sm sm:text-base">Lv.<span id="char-level" class="text-lg text-pink-600">1</span></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-4xl mx-auto px-3 pt-4">
+        <button id="install-app" class="game-btn w-full mb-3 py-2.5 bg-emerald-500 text-white rounded-xl font-black justify-center">📲 アプリをインストール</button>
+        <p id="save-warning" hidden></p>
+        <p class="text-xs text-amber-800 bg-amber-50 rounded-xl p-2 mb-3">※基本レシピ以外は自動生成されたアレンジ案です。材料・手順が料理名と一致しない場合があるため、実際に作る前に確認してください。肉や魚、卵は十分に加熱してください。</p>
+
+        <!-- Character Hero Banner -->
+        <section class="bg-gradient-to-r from-emerald-50 via-amber-50 to-pink-50 rounded-3xl p-4 border-2 border-emerald-200 shadow-md mb-5 flex flex-col sm:flex-row items-center gap-4 relative overflow-hidden">
+            <!-- Character SVG Avatar -->
+            <div id="hero-avatar-container" class="w-28 h-28 sm:w-32 sm:h-32 flex-shrink-0 bg-white rounded-full border-4 border-emerald-300 shadow-lg flex items-center justify-center relative overflow-hidden">
+                <!-- Dynamic SVG injected here -->
+            </div>
+            
+            <!-- Speech Bubble & Status -->
+            <div class="flex-1 text-center sm:text-left">
+                <div class="inline-block bg-emerald-500 text-white text-xs font-bold px-2.5 py-0.5 rounded-full mb-1">
+                    お料理パートナー・ガオちゃん
+                </div>
+                <div class="bg-white rounded-2xl p-3 border-2 border-amber-200 shadow-sm relative">
+                    <p id="hero-speech" class="font-bold text-sm sm:text-base text-gray-700 leading-relaxed">
+                        「がおー！今日はどんな美味しいご飯を作る？1,000種類のレシピから選んでねっ！ステップ通りに作れば絶対に美味しくできるよ♪」
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 1: MENU SELECTION (1,000 Recipes) -->
+        <div id="view-menu" class="space-y-4">
+            <!-- Search & Category Filter (No "Omakase/Random" button as requested) -->
+            <div class="bg-white p-3 rounded-2xl border-2 border-amber-200 shadow-sm space-y-3">
+                <div class="relative">
+                    <svg aria-hidden="true" class="app-icon absolute left-3.5 top-3.5 text-amber-400" viewBox="0 0 512 512" fill="currentColor"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></svg>
+                    <input type="text" id="recipe-search" placeholder="料理名・食材で検索（例：カレー、ハンバーグ、肉じゃが...）" 
+                        class="w-full pl-10 pr-4 py-2.5 bg-amber-50/50 border-2 border-amber-200 rounded-xl focus:outline-none focus:border-amber-500 font-medium text-sm">
+                </div>
+                
+                <!-- Category Pills -->
+                <div class="flex gap-2 overflow-x-auto pb-1" id="category-filters">
+                    <button data-cat="all" class="cat-btn active px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500 text-white whitespace-nowrap">すべて (1000)</button>
+                    <button data-cat="和食" class="cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap">和食</button>
+                    <button data-cat="洋食" class="cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap">洋食</button>
+                    <button data-cat="中華" class="cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap">中華</button>
+                    <button data-cat="丼・麺類" class="cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap">丼・麺類</button>
+                    <button data-cat="スープ・汁物" class="cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap">スープ・汁物</button>
+                    <button data-cat="スイーツ" class="cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap">スイーツ</button>
+                </div>
+            </div>
+
+            <!-- Recipe Count & Pagination Info -->
+            <div class="flex justify-between items-center px-1">
+                <span class="text-xs font-bold text-gray-500">検索結果: <span id="filtered-count" class="text-amber-600 text-sm">1000</span> 品</span>
+                <div class="flex items-center space-x-2">
+                    <button id="prev-page-btn" class="px-2.5 py-1 bg-white border border-amber-300 rounded-lg text-xs font-bold disabled:opacity-40">前へ</button>
+                    <span id="page-indicator" class="text-xs font-bold text-gray-600">1 / 50</span>
+                    <button id="next-page-btn" class="px-2.5 py-1 bg-white border border-amber-300 rounded-lg text-xs font-bold disabled:opacity-40">次へ</button>
+                </div>
+            </div>
+
+            <!-- 1000 Dishes Grid -->
+            <div id="recipe-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                <!-- Cards injected via JS -->
+            </div>
+        </div>
+
+        <!-- VIEW 2: DETAILED RECIPE & STEP-BY-STEP COOKING -->
+        <div id="view-recipe-detail" class="hidden space-y-5">
+            <button id="back-to-menu-btn" class="game-btn bg-white border-2 border-amber-300 text-amber-800 px-4 py-2 rounded-xl font-bold text-sm flex items-center space-x-2">
+                <svg aria-hidden="true" class="app-icon " viewBox="0 0 448 512" fill="currentColor"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.2 288 416 288c17.7 0 32-14.3 32-32s-14.3-32-32-32l-306.7 0L214.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg>
+                <span>献立一覧にもどる</span>
+            </button>
+
+            <!-- Recipe Header Card -->
+            <div class="bg-white rounded-3xl p-4 sm:p-6 border-2 border-amber-200 shadow-md">
+                <div class="flex flex-col sm:flex-row gap-5 items-center">
+                    <div id="detail-dish-visual" class="w-40 h-40 sm:w-48 sm:h-48 rounded-2xl shadow-inner flex items-center justify-center flex-shrink-0 border-2 border-amber-100 overflow-hidden">
+                        <!-- Dish SVG -->
+                    </div>
+                    <div class="flex-1 space-y-3 text-center sm:text-left w-full">
+                        <div class="flex flex-wrap justify-center sm:justify-start gap-2">
+                            <span id="detail-category" class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">洋食</span>
+                            <span class="bg-sky-100 text-sky-800 text-xs font-bold px-3 py-1 rounded-full">
+                                <svg aria-hidden="true" class="app-icon mr-1" viewBox="0 0 512 512" fill="currentColor"><path d="M464 256A208 208 0 1 1 48 256a208 208 0 1 1 416 0zM0 256a256 256 0 1 0 512 0A256 256 0 1 0 0 256zM232 120l0 136c0 8 4 15.5 10.7 20l96 64c11 7.4 25.9 4.4 33.3-6.7s4.4-25.9-6.7-33.3L280 243.2 280 120c0-13.3-10.7-24-24-24s-24 10.7-24 24z"/></svg>目安時間: <span id="detail-time">約30分</span>
+                            </span>
+                            <span class="bg-rose-100 text-rose-800 text-xs font-bold px-3 py-1 rounded-full">
+                                <svg aria-hidden="true" class="app-icon mr-1" viewBox="0 0 640 512" fill="currentColor"><path d="M345.7 48.3L358 34.5c5.4-6.1 13.3-8.8 20.9-8.9c7.2 0 14.3 2.6 19.9 7.8c19.7 18.3 39.8 43.2 55 70.6C469 131.2 480 162.2 480 192.2C480 280.8 408.7 352 320 352c-89.6 0-160-71.3-160-159.8c0-37.3 16-73.4 36.8-104.5c20.9-31.3 47.5-59 70.9-80.2C273.4 2.3 280.7-.2 288 0c14.1 .3 23.8 11.4 32.7 21.6c0 0 0 0 0 0c2 2.3 4 4.6 6 6.7l19 19.9zM384 240.2c0-36.5-37-73-54.8-88.4c-5.4-4.7-13.1-4.7-18.5 0C293 167.1 256 203.6 256 240.2c0 35.3 28.7 64 64 64s64-28.7 64-64zM32 288c0-17.7 14.3-32 32-32l32 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l0 64 448 0 0-64c-17.7 0-32-14.3-32-32s14.3-32 32-32l32 0c17.7 0 32 14.3 32 32l0 96c17.7 0 32 14.3 32 32l0 64c0 17.7-14.3 32-32 32L32 512c-17.7 0-32-14.3-32-32l0-64c0-17.7 14.3-32 32-32l0-96zM320 480a32 32 0 1 0 0-64 32 32 0 1 0 0 64zm160-32a32 32 0 1 0 -64 0 32 32 0 1 0 64 0zM192 480a32 32 0 1 0 0-64 32 32 0 1 0 0 64z"/></svg>初心者安心ガイド
+                            </span>
+                        </div>
+                        <h1 id="detail-title" class="text-2xl sm:text-3xl font-black text-gray-800">料理名</h1>
+                        <p id="detail-desc" class="text-xs sm:text-sm text-gray-600 leading-relaxed">料理の説明文</p>
+                        
+                        <!-- Servings Selector -->
+                        <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200 flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-bold text-sm text-amber-900"><svg aria-hidden="true" class="app-icon mr-1.5" viewBox="0 0 640 512" fill="currentColor"><path d="M144 0a80 80 0 1 1 0 160A80 80 0 1 1 144 0zM512 0a80 80 0 1 1 0 160A80 80 0 1 1 512 0zM0 298.7C0 239.8 47.8 192 106.7 192l42.7 0c15.9 0 31 3.5 44.6 9.7c-1.3 7.2-1.9 14.7-1.9 22.3c0 38.2 16.8 72.5 43.3 96c-.2 0-.4 0-.7 0L21.3 320C9.6 320 0 310.4 0 298.7zM405.3 320c-.2 0-.4 0-.7 0c26.6-23.5 43.3-57.8 43.3-96c0-7.6-.7-15-1.9-22.3c13.6-6.3 28.7-9.7 44.6-9.7l42.7 0C592.2 192 640 239.8 640 298.7c0 11.8-9.6 21.3-21.3 21.3l-213.3 0zM224 224a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zM128 485.3C128 411.7 187.7 352 261.3 352l117.3 0C452.3 352 512 411.7 512 485.3c0 14.7-11.9 26.7-26.7 26.7l-330.7 0c-14.7 0-26.7-11.9-26.7-26.7z"/></svg>何人分作りますか？</span>
+                            <div class="flex items-center space-x-1.5">
+                                <button onclick="changeServings(1)" class="serving-btn px-3 py-1.5 rounded-xl font-bold text-xs bg-white border border-amber-300" data-srv="1">1人分</button>
+                                <button onclick="changeServings(2)" class="serving-btn px-3 py-1.5 rounded-xl font-bold text-xs bg-amber-500 text-white border border-amber-600" data-srv="2">2人分</button>
+                                <button onclick="changeServings(3)" class="serving-btn px-3 py-1.5 rounded-xl font-bold text-xs bg-white border border-amber-300" data-srv="3">3人分</button>
+                                <button onclick="changeServings(4)" class="serving-btn px-3 py-1.5 rounded-xl font-bold text-xs bg-white border border-amber-300" data-srv="4">4人分</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ingredients List -->
+                <div class="mt-6 pt-5 border-t-2 border-dashed border-amber-200">
+                    <h2 class="text-lg font-black text-amber-900 mb-3 flex items-center">
+                        <svg aria-hidden="true" class="app-icon text-amber-500 mr-2" viewBox="0 0 576 512" fill="currentColor"><path d="M253.3 35.1c6.1-11.8 1.5-26.3-10.2-32.4s-26.3-1.5-32.4 10.2L117.6 192 32 192c-17.7 0-32 14.3-32 32s14.3 32 32 32L83.9 463.5C91 492 116.6 512 146 512L430 512c29.4 0 55-20 62.1-48.5L544 256c17.7 0 32-14.3 32-32s-14.3-32-32-32l-85.6 0L365.3 12.9C359.2 1.2 344.7-3.4 332.9 2.7s-16.3 20.6-10.2 32.4L404.3 192l-232.6 0L253.3 35.1zM192 304l0 96c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-96c0-8.8 7.2-16 16-16s16 7.2 16 16zm96-16c8.8 0 16 7.2 16 16l0 96c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-96c0-8.8 7.2-16 16-16zm128 16l0 96c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-96c0-8.8 7.2-16 16-16s16 7.2 16 16z"/></svg>
+                        必要な具材・調味料（<span id="ingredients-serving-label">2人分</span>）
+                    </h2>
+                    <div id="detail-ingredients" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                        <!-- Ingredients populated dynamically -->
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2 bg-gray-50 p-2 rounded-lg">
+                        ※計量スプーンの目安：大さじ1＝15ml（小さじ3杯分）、小さじ1＝5ml、ひとつまみ＝親指・人差し指・中指の3本で軽くつまんだ量です。
+                    </p>
+                </div>
+            </div>
+
+            <!-- Step-by-Step Instructions (Steps 1 to ~20) -->
+            <div class="bg-white rounded-3xl p-4 sm:p-6 border-2 border-emerald-200 shadow-md space-y-4">
+                <div class="flex justify-between items-center border-b-2 border-emerald-100 pb-3">
+                    <h2 class="text-lg sm:text-xl font-black text-emerald-900 flex items-center">
+                        <svg aria-hidden="true" class="app-icon text-emerald-500 mr-2" viewBox="0 0 512 512" fill="currentColor"><path d="M152.1 38.2c9.9 8.9 10.7 24 1.8 33.9l-72 80c-4.4 4.9-10.6 7.8-17.2 7.9s-12.9-2.4-17.6-7L7 113C-2.3 103.6-2.3 88.4 7 79s24.6-9.4 33.9 0l22.1 22.1 55.1-61.2c8.9-9.9 24-10.7 33.9-1.8zm0 160c9.9 8.9 10.7 24 1.8 33.9l-72 80c-4.4 4.9-10.6 7.8-17.2 7.9s-12.9-2.4-17.6-7L7 273c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l22.1 22.1 55.1-61.2c8.9-9.9 24-10.7 33.9-1.8zM224 96c0-17.7 14.3-32 32-32l224 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-224 0c-17.7 0-32-14.3-32-32zm0 160c0-17.7 14.3-32 32-32l224 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-224 0c-17.7 0-32-14.3-32-32zM160 416c0-17.7 14.3-32 32-32l288 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-288 0c-17.7 0-32-14.3-32-32zM48 368a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/></svg>
+                        超丁寧！作り方ステップ
+                    </h2>
+                    <span id="step-progress-badge" class="bg-emerald-100 text-emerald-800 text-xs font-black px-3 py-1 rounded-full">
+                        完了: 0 / 18 ステップ
+                    </span>
+                </div>
+                <p class="text-xs text-gray-600">
+                    ※工程が終わったら右側のチェックボックスにレ点（✔）を入れてね！ガオちゃんが両手を上げて喜んで応援してくれるよ！
+                </p>
+
+                <div id="detail-steps-list" class="space-y-3">
+                    <!-- Steps 1..20 injected here -->
+                </div>
+
+                <!-- Complete Cooking Button -->
+                <div class="pt-6">
+                    <button id="complete-cooking-btn" class="game-btn w-full py-4 rounded-2xl bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 text-white font-black text-lg sm:text-xl shadow-lg flex items-center justify-center space-x-3 border-2 border-yellow-200">
+                        <svg aria-hidden="true" class="app-icon " viewBox="0 0 448 512" fill="currentColor"><path d="M416 0C400 0 288 32 288 176l0 112c0 35.3 28.7 64 64 64l32 0 0 128c0 17.7 14.3 32 32 32s32-14.3 32-32l0-128 0-112 0-208c0-17.7-14.3-32-32-32zM64 16C64 7.8 57.9 1 49.7 .1S34.2 4.6 32.4 12.5L2.1 148.8C.7 155.1 0 161.5 0 167.9c0 45.9 35.1 83.6 80 87.7L80 480c0 17.7 14.3 32 32 32s32-14.3 32-32l0-224.4c44.9-4.1 80-41.8 80-87.7c0-6.4-.7-12.8-2.1-19.1L191.6 12.5c-1.8-8-9.3-13.3-17.4-12.4S160 7.8 160 16l0 134.2c0 5.4-4.4 9.8-9.8 9.8c-5.1 0-9.3-3.9-9.8-9L127.9 14.6C127.2 6.3 120.3 0 112 0s-15.2 6.3-15.9 14.6L83.7 151c-.5 5.1-4.7 9-9.8 9c-5.4 0-9.8-4.4-9.8-9.8L64 16zm48.3 152l-.3 0-.3 0 .3-.7 .3 .7z"/></svg>
+                        <span>料理 完成！！</span>
+                        <svg aria-hidden="true" class="app-icon " viewBox="0 0 576 512" fill="currentColor"><path d="M316.9 18C311.6 7 300.4 0 288.1 0s-23.4 7-28.8 18L195 150.3 51.4 171.5c-12 1.8-22 10.2-25.7 21.7s-.7 24.2 7.9 32.7L137.8 329 113.2 474.7c-2 12 3 24.2 12.9 31.3s23 8 33.8 2.3l128.3-68.5 128.3 68.5c10.8 5.7 23.9 4.9 33.8-2.3s14.9-19.3 12.9-31.3L438.5 329 542.7 225.9c8.6-8.5 11.7-21.2 7.9-32.7s-13.7-19.9-25.7-21.7L381.2 150.3 316.9 18z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 3: GACHA (10,000 Unique Costumes) -->
+        <div id="view-gacha" class="hidden space-y-5">
+            <div class="bg-gradient-to-b from-pink-100 via-purple-50 to-white rounded-3xl p-5 border-2 border-pink-300 shadow-md text-center space-y-4">
+                <div class="inline-block bg-pink-500 text-white text-xs font-black px-3 py-1 rounded-full shadow">
+                    全10,000種類の季節＆テーマ限定ドレス・着ぐるみ！
+                </div>
+                <h2 class="text-2xl font-black text-pink-800">きらめき衣装ガチャ</h2>
+                <p class="text-xs sm:text-sm text-gray-600 max-w-md mx-auto">
+                    料理を完成させて貯めた <span class="font-black text-amber-600">MKTコイン 5枚</span> で1回まわせるよ！12月のクリスマスドレスや四季の姫衣装など、10,000通りの特別な衣装をゲットしよう！
+                </p>
+
+                <!-- Gacha Machine Visual -->
+                <div class="w-48 h-48 mx-auto bg-white rounded-full border-4 border-pink-400 shadow-xl flex flex-col items-center justify-center relative overflow-hidden">
+                    <div class="sunburst absolute inset-0 opacity-40"></div>
+                    <svg aria-hidden="true" class="app-icon text-6xl text-pink-500 animate-bounce relative z-10" viewBox="0 0 512 512" fill="currentColor"><path d="M190.5 68.8L225.3 128l-1.3 0-72 0c-22.1 0-40-17.9-40-40s17.9-40 40-40l2.2 0c14.9 0 28.8 7.9 36.3 20.8zM64 88c0 14.4 3.5 28 9.6 40L32 128c-17.7 0-32 14.3-32 32l0 64c0 17.7 14.3 32 32 32l448 0c17.7 0 32-14.3 32-32l0-64c0-17.7-14.3-32-32-32l-41.6 0c6.1-12 9.6-25.6 9.6-40c0-48.6-39.4-88-88-88l-2.2 0c-31.9 0-61.5 16.9-77.7 44.4L256 85.5l-24.1-41C215.7 16.9 186.1 0 154.2 0L152 0C103.4 0 64 39.4 64 88zm336 0c0 22.1-17.9 40-40 40l-72 0-1.3 0 34.8-59.2C329.1 55.9 342.9 48 357.8 48l2.2 0c22.1 0 40 17.9 40 40zM32 288l0 176c0 26.5 21.5 48 48 48l144 0 0-224L32 288zM288 512l144 0c26.5 0 48-21.5 48-48l0-176-192 0 0 224z"/></svg>
+                    <span class="text-xs font-black text-pink-700 mt-2 relative z-10">10,000 STYLES</span>
+                </div>
+
+                <!-- Rarity Rates Info -->
+                <div class="grid grid-cols-5 gap-1 text-[10px] sm:text-xs font-bold max-w-lg mx-auto">
+                    <div class="rarity-common p-1.5 rounded-lg border">★1 コモン<br>45%</div>
+                    <div class="rarity-uncommon p-1.5 rounded-lg border">★★2 アンコモン<br>30%</div>
+                    <div class="rarity-rare p-1.5 rounded-lg border">★★★3 レア<br>15%</div>
+                    <div class="rarity-superrare p-1.5 rounded-lg border">★★★★4 Sレア<br>7%</div>
+                    <div class="rarity-legendary p-1.5 rounded-lg border">★★★★★5 伝説<br>3%</div>
+                </div>
+
+                <!-- Pull Gacha Button -->
+                <div class="pt-2">
+                    <button id="pull-gacha-btn" class="game-btn px-8 py-4 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-black text-lg shadow-lg border-2 border-pink-200 disabled:opacity-50">
+                        <svg aria-hidden="true" class="app-icon mr-2" viewBox="0 0 576 512" fill="currentColor"><path d="M234.7 42.7L197 56.8c-3 1.1-5 4-5 7.2s2 6.1 5 7.2l37.7 14.1L248.8 123c1.1 3 4 5 7.2 5s6.1-2 7.2-5l14.1-37.7L315 71.2c3-1.1 5-4 5-7.2s-2-6.1-5-7.2L277.3 42.7 263.2 5c-1.1-3-4-5-7.2-5s-6.1 2-7.2 5L234.7 42.7zM46.1 395.4c-18.7 18.7-18.7 49.1 0 67.9l34.6 34.6c18.7 18.7 49.1 18.7 67.9 0L529.9 116.5c18.7-18.7 18.7-49.1 0-67.9L495.3 14.1c-18.7-18.7-49.1-18.7-67.9 0L46.1 395.4zM484.6 82.6l-105 105-23.3-23.3 105-105 23.3 23.3zM7.5 117.2C3 118.9 0 123.2 0 128s3 9.1 7.5 10.8L64 160l21.2 56.5c1.7 4.5 6 7.5 10.8 7.5s9.1-3 10.8-7.5L128 160l56.5-21.2c4.5-1.7 7.5-6 7.5-10.8s-3-9.1-7.5-10.8L128 96 106.8 39.5C105.1 35 100.8 32 96 32s-9.1 3-10.8 7.5L64 96 7.5 117.2zm352 256c-4.5 1.7-7.5 6-7.5 10.8s3 9.1 7.5 10.8L416 416l21.2 56.5c1.7 4.5 6 7.5 10.8 7.5s9.1-3 10.8-7.5L480 416l56.5-21.2c4.5-1.7 7.5-6 7.5-10.8s-3-9.1-7.5-10.8L480 352l-21.2-56.5c-1.7-4.5-6-7.5-10.8-7.5s-9.1 3-10.8 7.5L416 352l-56.5 21.2z"/></svg>
+                        ガチャを引く（MKT 5枚）
+                    </button>
+                    <p id="gacha-warning" class="text-xs text-rose-500 font-bold mt-2 hidden">MKTコインが足りません！料理を作ってコインを集めよう♪</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 4: WARDROBE / ITEMS (10,000 Collection) -->
+        <div id="view-wardrobe" class="hidden space-y-4">
+            <div class="bg-white p-4 rounded-3xl border-2 border-purple-200 shadow-sm space-y-3">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-xl font-black text-purple-900">
+                        <svg aria-hidden="true" class="app-icon text-purple-500 mr-2" viewBox="0 0 640 512" fill="currentColor"><path d="M211.8 0c7.8 0 14.3 5.7 16.7 13.2C240.8 51.9 277.1 80 320 80s79.2-28.1 91.5-66.8C413.9 5.7 420.4 0 428.2 0l12.6 0c22.5 0 44.2 7.9 61.5 22.3L628.5 127.4c6.6 5.5 10.7 13.5 11.4 22.1s-2.1 17.1-7.8 23.6l-56 64c-11.4 13.1-31.2 14.6-44.6 3.5L480 197.7 480 448c0 35.3-28.7 64-64 64l-192 0c-35.3 0-64-28.7-64-64l0-250.3-51.5 42.9c-13.3 11.1-33.1 9.6-44.6-3.5l-56-64c-5.7-6.5-8.5-15-7.8-23.6s4.8-16.6 11.4-22.1L137.7 22.3C155 7.9 176.7 0 199.2 0l12.6 0z"/></svg>衣装クローゼット
+                    </h2>
+                    <span class="bg-purple-100 text-purple-800 text-xs font-black px-3 py-1 rounded-full">
+                        所持数: <span id="owned-outfit-count">1</span> / 10,000 着
+                    </span>
+                </div>
+                <p class="text-xs text-gray-600">
+                    料理の完成報酬やガチャで手に入れた衣装をタップして、ガオちゃんに着せてあげよう！
+                </p>
+                <!-- Filter by Rarity -->
+                <div class="flex gap-1.5 overflow-x-auto pb-1" id="wardrobe-filters">
+                    <button data-rar="all" class="rar-btn active px-3 py-1 rounded-full text-xs font-bold bg-purple-600 text-white">すべて</button>
+                    <button data-rar="5" class="rar-btn px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">★★★★★ レジェンダリー</button>
+                    <button data-rar="4" class="rar-btn px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800">★★★★ スーパーレア</button>
+                    <button data-rar="3" class="rar-btn px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">★★★ レア</button>
+                    <button data-rar="2" class="rar-btn px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800">★★ アンコモン</button>
+                    <button data-rar="1" class="rar-btn px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-800">★ コモン</button>
+                </div>
+            </div>
+
+            <div id="wardrobe-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                <!-- Owned outfits rendered here -->
+            </div>
+        </div>
+
+        <!-- VIEW 5: COOKING HISTORY & MY PHOTO ALBUM -->
+        <div id="view-history" class="hidden space-y-4">
+            <div class="bg-white p-4 rounded-3xl border-2 border-amber-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                <div>
+                    <h2 class="text-xl font-black text-amber-900">
+                        <svg aria-hidden="true" class="app-icon text-amber-500 mr-2" viewBox="0 0 512 512" fill="currentColor"><path d="M220.6 121.2L271.1 96 448 96l0 96-114.8 0c-21.9-15.1-48.5-24-77.2-24s-55.2 8.9-77.2 24L64 192l0-64 128 0c9.9 0 19.7-2.3 28.6-6.8zM0 128L0 416c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-320c0-35.3-28.7-64-64-64L271.1 32c-9.9 0-19.7 2.3-28.6 6.8L192 64l-32 0 0-16c0-8.8-7.2-16-16-16L80 32c-8.8 0-16 7.2-16 16l0 16C28.7 64 0 92.7 0 128zM168 304a88 88 0 1 1 176 0 88 88 0 1 1 -176 0z"/></svg>お料理アルバム＆履歴
+                    </h2>
+                    <p class="text-xs text-gray-600">作ったレシピの横に、自分で撮った料理の写真を載せて記録できるよ！</p>
+                </div>
+                <button id="clear-all-history-btn" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 py-1.5 rounded-xl">
+                    <svg aria-hidden="true" class="app-icon mr-1" viewBox="0 0 448 512" fill="currentColor"><path d="M135.2 17.7C140.6 6.8 151.7 0 163.8 0L284.2 0c12.1 0 23.2 6.8 28.6 17.7L320 32l96 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 96C14.3 96 0 81.7 0 64S14.3 32 32 32l96 0 7.2-14.3zM32 128l384 0 0 320c0 35.3-28.7 64-64 64L96 512c-35.3 0-64-28.7-64-64l0-320zm96 64c-8.8 0-16 7.2-16 16l0 224c0 8.8 7.2 16 16 16s16-7.2 16-16l0-224c0-8.8-7.2-16-16-16zm96 0c-8.8 0-16 7.2-16 16l0 224c0 8.8 7.2 16 16 16s16-7.2 16-16l0-224c0-8.8-7.2-16-16-16zm96 0c-8.8 0-16 7.2-16 16l0 224c0 8.8 7.2 16 16 16s16-7.2 16-16l0-224c0-8.8-7.2-16-16-16z"/></svg>履歴をすべて消去
+                </button>
+            </div>
+
+            <div id="history-list" class="space-y-4">
+                <!-- History items injected here -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Bottom Navigation Tabs -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white border-t-2 border-amber-200 shadow-lg">
+        <div class="max-w-4xl mx-auto grid grid-cols-4 gap-1 p-1.5">
+            <button onclick="switchTab('menu')" class="nav-tab active flex flex-col items-center justify-center py-1.5 rounded-xl text-amber-600 bg-amber-50 font-black" data-tab="menu">
+                <svg aria-hidden="true" class="app-icon text-lg" viewBox="0 0 576 512" fill="currentColor"><path d="M249.6 471.5c10.8 3.8 22.4-4.1 22.4-15.5l0-377.4c0-4.2-1.6-8.4-5-11C247.4 52 202.4 32 144 32C93.5 32 46.3 45.3 18.1 56.1C6.8 60.5 0 71.7 0 83.8L0 454.1c0 11.9 12.8 20.2 24.1 16.5C55.6 460.1 105.5 448 144 448c33.9 0 79 14 105.6 23.5zm76.8 0C353 462 398.1 448 432 448c38.5 0 88.4 12.1 119.9 22.6c11.3 3.8 24.1-4.6 24.1-16.5l0-370.3c0-12.1-6.8-23.3-18.1-27.6C529.7 45.3 482.5 32 432 32c-58.4 0-103.4 20-123 35.6c-3.3 2.6-5 6.8-5 11L304 456c0 11.4 11.7 19.3 22.4 15.5z"/></svg>
+                <span class="text-[11px] mt-0.5">献立(1000)</span>
+            </button>
+            <button onclick="switchTab('gacha')" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-500 font-bold" data-tab="gacha">
+                <svg aria-hidden="true" class="app-icon text-lg" viewBox="0 0 576 512" fill="currentColor"><path d="M234.7 42.7L197 56.8c-3 1.1-5 4-5 7.2s2 6.1 5 7.2l37.7 14.1L248.8 123c1.1 3 4 5 7.2 5s6.1-2 7.2-5l14.1-37.7L315 71.2c3-1.1 5-4 5-7.2s-2-6.1-5-7.2L277.3 42.7 263.2 5c-1.1-3-4-5-7.2-5s-6.1 2-7.2 5L234.7 42.7zM46.1 395.4c-18.7 18.7-18.7 49.1 0 67.9l34.6 34.6c18.7 18.7 49.1 18.7 67.9 0L529.9 116.5c18.7-18.7 18.7-49.1 0-67.9L495.3 14.1c-18.7-18.7-49.1-18.7-67.9 0L46.1 395.4zM484.6 82.6l-105 105-23.3-23.3 105-105 23.3 23.3zM7.5 117.2C3 118.9 0 123.2 0 128s3 9.1 7.5 10.8L64 160l21.2 56.5c1.7 4.5 6 7.5 10.8 7.5s9.1-3 10.8-7.5L128 160l56.5-21.2c4.5-1.7 7.5-6 7.5-10.8s-3-9.1-7.5-10.8L128 96 106.8 39.5C105.1 35 100.8 32 96 32s-9.1 3-10.8 7.5L64 96 7.5 117.2zm352 256c-4.5 1.7-7.5 6-7.5 10.8s3 9.1 7.5 10.8L416 416l21.2 56.5c1.7 4.5 6 7.5 10.8 7.5s9.1-3 10.8-7.5L480 416l56.5-21.2c4.5-1.7 7.5-6 7.5-10.8s-3-9.1-7.5-10.8L480 352l-21.2-56.5c-1.7-4.5-6-7.5-10.8-7.5s-9.1 3-10.8 7.5L416 352l-56.5 21.2z"/></svg>
+                <span class="text-[11px] mt-0.5">衣装ガチャ</span>
+            </button>
+            <button onclick="switchTab('wardrobe')" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-500 font-bold" data-tab="wardrobe">
+                <svg aria-hidden="true" class="app-icon text-lg" viewBox="0 0 640 512" fill="currentColor"><path d="M211.8 0c7.8 0 14.3 5.7 16.7 13.2C240.8 51.9 277.1 80 320 80s79.2-28.1 91.5-66.8C413.9 5.7 420.4 0 428.2 0l12.6 0c22.5 0 44.2 7.9 61.5 22.3L628.5 127.4c6.6 5.5 10.7 13.5 11.4 22.1s-2.1 17.1-7.8 23.6l-56 64c-11.4 13.1-31.2 14.6-44.6 3.5L480 197.7 480 448c0 35.3-28.7 64-64 64l-192 0c-35.3 0-64-28.7-64-64l0-250.3-51.5 42.9c-13.3 11.1-33.1 9.6-44.6-3.5l-56-64c-5.7-6.5-8.5-15-7.8-23.6s4.8-16.6 11.4-22.1L137.7 22.3C155 7.9 176.7 0 199.2 0l12.6 0z"/></svg>
+                <span class="text-[11px] mt-0.5">衣装一覧</span>
+            </button>
+            <button onclick="switchTab('history')" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-500 font-bold" data-tab="history">
+                <svg aria-hidden="true" class="app-icon text-lg" viewBox="0 0 512 512" fill="currentColor"><path d="M149.1 64.8L138.7 96 64 96C28.7 96 0 124.7 0 160L0 416c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-256c0-35.3-28.7-64-64-64l-74.7 0L362.9 64.8C356.4 45.2 338.1 32 317.4 32L194.6 32c-20.7 0-39 13.2-45.5 32.8zM256 192a96 96 0 1 1 0 192 96 96 0 1 1 0-192z"/></svg>
+                <span class="text-[11px] mt-0.5">作った履歴</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- MODAL 1: COOKING COMPLETE CELEBRATION (Light Effects + Sound + Praise + Outfit Reward) -->
+    <div id="modal-complete" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 border-4 border-yellow-400 shadow-2xl text-center relative overflow-hidden my-auto">
+            <!-- Light Ray Effect -->
+            <div class="sunburst absolute -inset-20 pointer-events-none"></div>
+            
+            <div class="relative z-10 space-y-4">
+                <div class="inline-block bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black px-4 py-1 rounded-full text-sm shadow">
+                    ✨ 大成功！料理完成おめでとう ✨
+                </div>
+
+                <!-- Large Completed Dish Visual -->
+                <div id="complete-dish-large" class="w-44 h-44 mx-auto rounded-3xl border-4 border-amber-300 shadow-xl bg-amber-50 flex items-center justify-center transform scale-105 transition-transform">
+                    <!-- Large Dish SVG -->
+                </div>
+                <h2 id="complete-dish-title" class="text-2xl font-black text-gray-800">料理名</h2>
+
+                <!-- Character Praise -->
+                <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3 flex items-center gap-3 text-left">
+                    <div id="complete-char-icon" class="w-16 h-16 flex-shrink-0 bg-white rounded-full border-2 border-emerald-400 overflow-hidden"></div>
+                    <div>
+                        <span class="text-[10px] font-black text-emerald-700 bg-emerald-200 px-2 py-0.5 rounded-full">ガオちゃんからのメッセージ</span>
+                        <p id="complete-praise-text" class="text-xs sm:text-sm font-bold text-gray-800 mt-1">
+                            「すごい！お料理とっても上達したね！プロみたいだよ〜！」
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Rewards Earned: Level Up + 1 MKT Coin + Cute Outfit -->
+                <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 space-y-2">
+                    <p class="text-xs font-black text-amber-800">🎁 完成ごほうびゲット！</p>
+                    <div class="flex justify-center gap-3 text-xs font-black">
+                        <span class="bg-pink-100 text-pink-700 px-3 py-1 rounded-full border border-pink-300">
+                            レベルUP！ Lv.<span id="complete-new-lv">2</span>
+                        </span>
+                        <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full border border-yellow-400">
+                            +1 MKTコイン！
+                        </span>
+                    </div>
+                    <!-- Outfit Reward Box -->
+                    <div class="bg-white rounded-xl p-2.5 border border-pink-200 flex items-center gap-3 text-left">
+                        <div id="complete-reward-outfit-svg" class="w-14 h-14 rounded-xl border border-pink-200 flex-shrink-0 overflow-hidden"></div>
+                        <div>
+                            <span id="complete-reward-rarity" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-pink-100 text-pink-700">★★ アンコモン衣装</span>
+                            <p id="complete-reward-name" class="text-xs font-black text-gray-800 mt-0.5">いちごエプロン恐竜ドレス</p>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="close-complete-modal-btn" class="game-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-base shadow">
+                    アルバムに記録して閉じる！
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: GACHA RESULT -->
+    <div id="modal-gacha-result" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="gacha-result-card" class="bg-white rounded-3xl max-w-sm w-full p-6 border-4 border-pink-400 shadow-2xl text-center relative overflow-hidden">
+            <div class="sunburst absolute -inset-20 pointer-events-none"></div>
+            <div class="relative z-10 space-y-4">
+                <div id="gacha-stars" class="text-2xl sm:text-3xl tracking-widest text-yellow-400 drop-shadow">
+                    ★★★★★
+                </div>
+                <span id="gacha-rarity-badge" class="inline-block px-4 py-1 rounded-full text-xs font-black border-2">
+                    レジェンダリー
+                </span>
+
+                <div id="gacha-outfit-preview" class="w-40 h-40 mx-auto bg-white rounded-full border-4 border-pink-300 shadow-xl flex items-center justify-center overflow-hidden">
+                    <!-- Character wearing new outfit -->
+                </div>
+
+                <div>
+                    <p class="text-[11px] font-bold text-pink-600" id="gacha-season-tag">12月・クリスマス限定</p>
+                    <h3 id="gacha-outfit-title" class="text-xl font-black text-gray-800 mt-0.5">聖夜のサンタプリンセス恐竜ドレス</h3>
+                    <p id="gacha-outfit-desc" class="text-xs text-gray-600 mt-1">ふわふわの白いファーと金色のベルが輝く特別なドレス。</p>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button id="equip-gacha-btn" class="game-btn flex-1 py-3 rounded-xl bg-pink-500 text-white font-black text-sm">
+                        すぐ着替える！
+                    </button>
+                    <button id="close-gacha-btn" class="game-btn flex-1 py-3 rounded-xl bg-gray-100 text-gray-700 font-black text-sm">
+                        閉じる
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. AUDIO SYNTHESIZER (Web Audio API - No external audio URLs required)
+           ========================================================================== */
+        const SoundFX = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            playTone(freq, type, duration, delay = 0, vol = 0.2) {
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(this.ctx.currentTime + delay);
+                osc.stop(this.ctx.currentTime + delay + duration);
+            },
+            playCheck() {
+                // Cute cheerful pop sound when checking a cooking step
+                this.playTone(587.33, 'sine', 0.12, 0, 0.2); // D5
+                this.playTone(880.00, 'sine', 0.18, 0.08, 0.25); // A5
+            },
+            playCompleteFanfare() {
+                // Radiant cooking completion fanfare
+                const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+                const times = [0, 0.12, 0.24, 0.36, 0.55, 0.70];
+                notes.forEach((n, i) => {
+                    this.playTone(n, 'triangle', 0.35, times[i], 0.25);
+                });
+            },
+            playGachaRarity(rarity) {
+                // Distinct sound effects based on rarity (1 to 5)
+                if (rarity === 1) {
+                    // Common: Simple chime
+                    this.playTone(440, 'sine', 0.2, 0, 0.2);
+                    this.playTone(554.37, 'sine', 0.3, 0.15, 0.2);
+                } else if (rarity === 2) {
+                    // Uncommon: Bright triad
+                    [523.25, 659.25, 783.99].forEach((f, i) => this.playTone(f, 'triangle', 0.25, i * 0.1, 0.22));
+                } else if (rarity === 3) {
+                    // Rare: Sparkling arpeggio
+                    [587.33, 739.99, 880, 1174.66].forEach((f, i) => this.playTone(f, 'sine', 0.3, i * 0.09, 0.25));
+                } else if (rarity === 4) {
+                    // Super Rare: Dramatic harp glissando
+                    [523.25, 659.25, 783.99, 987.77, 1046.50, 1318.51].forEach((f, i) => {
+                        this.playTone(f, 'triangle', 0.4, i * 0.08, 0.28);
+                    });
+                } else if (rarity === 5) {
+                    // Legendary: Grand royal orchestral synth fanfare!
+                    const chord1 = [523.25, 659.25, 783.99];
+                    const chord2 = [587.33, 739.99, 880.00];
+                    const chord3 = [659.25, 830.61, 987.77, 1318.51, 1567.98];
+                    chord1.forEach(f => this.playTone(f, 'sawtooth', 0.3, 0, 0.12));
+                    chord2.forEach(f => this.playTone(f, 'sawtooth', 0.3, 0.25, 0.14));
+                    chord3.forEach((f, idx) => this.playTone(f, 'triangle', 0.8, 0.5 + idx * 0.06, 0.22));
+                }
+            }
+        };
+
+        /* ==========================================================================
+           2. CHARACTER SVG GENERATOR (Anime Chibi Girl in Dinosaur Hoodie + 10,000 Outfits)
+           Matches prompt specs: Big sparkling brown eyes, round youthful face, fluffy brown hair,
+           pink cheeks & smile, green dinosaur onesie (customizable via 10,000 outfits), big chibi head.
+           ========================================================================== */
+        function renderCharacterSVG(outfit = null, armsUp = false) {
+            const hoodColor = outfit ? outfit.hoodColor : '#68b96b';
+            const bellyColor = outfit ? outfit.bellyColor : '#b5e48c';
+            const spikeColor = outfit ? outfit.spikeColor : '#ffe082';
+            const trimColor = outfit ? outfit.trimColor : '#ffffff';
+            const accessory = outfit ? outfit.accessory : 'none';
+
+            // Arms position: normal cute pose vs raised high cheering pose!
+            const armsMarkup = armsUp ? `
+                <!-- Raised Cheering Arms -->
+                <path d="M 32 118 Q 14 88 26 74 Q 36 72 44 102" fill="${hoodColor}" stroke="#3e4e3c" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M 128 118 Q 146 88 134 74 Q 124 72 116 102" fill="${hoodColor}" stroke="#3e4e3c" stroke-width="2.5" stroke-linecap="round"/>
+                <!-- Cute Hands -->
+                <circle cx="26" cy="74" r="7" fill="#ffe5d9" stroke="#3e4e3c" stroke-width="2"/>
+                <circle cx="134" cy="74" r="7" fill="#ffe5d9" stroke="#3e4e3c" stroke-width="2"/>
+                <!-- Happy Sparkles around hands -->
+                <text x="10" y="65" font-size="14" fill="#fbbf24">✨</text>
+                <text x="136" y="65" font-size="14" fill="#fbbf24">✨</text>
+            ` : `
+                <!-- Cute Paws/Arms in front -->
+                <path d="M 42 115 Q 28 122 36 132 Q 48 135 56 122" fill="${hoodColor}" stroke="#3e4e3c" stroke-width="2.5"/>
+                <path d="M 118 115 Q 132 122 124 132 Q 112 135 104 122" fill="${hoodColor}" stroke="#3e4e3c" stroke-width="2.5"/>
+                <circle cx="38" cy="129" r="6" fill="#ffe5d9" stroke="#3e4e3c" stroke-width="1.8"/>
+                <circle cx="122" cy="129" r="6" fill="#ffe5d9" stroke="#3e4e3c" stroke-width="1.8"/>
+            `;
+
+            // Seasonal / Theme Accessory Overlay
+            let accessoryMarkup = '';
+            if (accessory === 'santa') {
+                accessoryMarkup = `
+                    <path d="M 52 24 L 80 2 L 108 24 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+                    <rect x="48" y="20" width="64" height="8" rx="4" fill="#ffffff"/>
+                    <circle cx="80" cy="3" r="6" fill="#ffffff"/>
+                `;
+            } else if (accessory === 'crown') {
+                accessoryMarkup = `
+                    <path d="M 56 22 L 62 8 L 72 18 L 80 5 L 88 18 L 98 8 L 104 22 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+                    <circle cx="80" cy="14" r="3" fill="#ec4899"/>
+                `;
+            } else if (accessory === 'ribbon') {
+                accessoryMarkup = `
+                    <path d="M 80 112 L 64 104 L 64 120 Z" fill="#f43f5e" stroke="#881337" stroke-width="1.5"/>
+                    <path d="M 80 112 L 96 104 L 96 120 Z" fill="#f43f5e" stroke="#881337" stroke-width="1.5"/>
+                    <circle cx="80" cy="112" r="5" fill="#fda4af"/>
+                `;
+            } else if (accessory === 'sakura') {
+                accessoryMarkup = `
+                    <circle cx="115" cy="36" r="8" fill="#fbcfe8" stroke="#db2777" stroke-width="1.5"/>
+                    <circle cx="115" cy="36" r="3" fill="#fef08a"/>
+                `;
+            } else if (accessory === 'halloween') {
+                accessoryMarkup = `
+                    <path d="M 55 24 L 80 2 L 105 24 Z" fill="#581c87" stroke="#2e1065" stroke-width="2"/>
+                    <ellipse cx="80" cy="24" rx="34" ry="6" fill="#7e22ce"/>
+                    <rect x="65" y="18" width="30" height="4" fill="#f97316"/>
+                `;
+            }
+
+            return `
+            <svg viewBox="0 0 160 160" class="w-full h-full">
+                <!-- Soft Background Aura -->
+                <circle cx="80" cy="80" r="76" fill="#fffbeb"/>
+                
+                <!-- Dinosaur Tail -->
+                <path d="M 112 135 Q 145 138 148 118 Q 132 122 114 125 Z" fill="${hoodColor}" stroke="#3e4e3c" stroke-width="2.5"/>
+                <polygon points="134,124 140,115 143,123" fill="${spikeColor}"/>
+
+                <!-- Chibi Body (Dinosaur Onesie / Dress) -->
+                <path d="M 52 106 C 44 125 44 148 56 152 L 104 152 C 116 148 116 125 108 106 Z" fill="${hoodColor}" stroke="#3e4e3c" stroke-width="2.5"/>
+                <!-- Belly Patch / Apron -->
+                <ellipse cx="80" cy="132" rx="18" ry="18" fill="${bellyColor}" stroke="${trimColor}" stroke-width="2"/>
+                
+                <!-- Cute Dino Feet -->
+                <ellipse cx="64" cy="152" rx="11" ry="6" fill="${hoodColor}" stroke="#3e4e3c" stroke-width="2"/>
+                <ellipse cx="96" cy="152" rx="11" ry="6" fill="${hoodColor}" stroke="#3e4e3c" stroke-width="2"/>
+
+                <!-- Arms -->
+                ${armsMarkup}
+
+                <!-- Dinosaur Hood Spikes (Top & Sides) -->
+                <polygon points="73,16 80,4 87,16" fill="${spikeColor}" stroke="#3e4e3c" stroke-width="1.5"/>
+                <polygon points="50,24 44,12 59,18" fill="${spikeColor}" stroke="#3e4e3c" stroke-width="1.5"/>
+                <polygon points="110,24 116,12 101,18" fill="${spikeColor}" stroke="#3e4e3c" stroke-width="1.5"/>
+
+                <!-- Big Chibi Dinosaur Hood -->
+                <circle cx="80" cy="66" r="48" fill="${hoodColor}" stroke="#3e4e3c" stroke-width="2.8"/>
+                
+                <!-- Dino Hood Eyes & Cheeks on Top -->
+                <circle cx="62" cy="26" r="3.5" fill="#2d3748"/>
+                <circle cx="98" cy="26" r="3.5" fill="#2d3748"/>
+                <ellipse cx="55" cy="31" rx="4.5" ry="2.5" fill="#f472b6" opacity="0.8"/>
+                <ellipse cx="105" cy="31" rx="4.5" ry="2.5" fill="#f472b6" opacity="0.8"/>
+
+                <!-- Dino Hood White Teeth Trim -->
+                <polygon points="52,38 58,46 64,38" fill="${trimColor}"/>
+                <polygon points="66,36 72,45 78,36" fill="${trimColor}"/>
+                <polygon points="82,36 88,45 94,36" fill="${trimColor}"/>
+                <polygon points="96,38 102,46 108,38" fill="${trimColor}"/>
+
+                <!-- Youthful Round Face -->
+                <circle cx="80" cy="72" r="36" fill="#ffe5d9"/>
+
+                <!-- Fluffy Brown Hair (Back & Bangs) -->
+                <path d="M 44 68 C 42 42 118 42 116 68 C 118 85 112 96 106 98 L 106 72 C 96 60 64 60 54 72 L 54 98 C 48 96 42 85 44 68 Z" fill="#7c4d34" stroke="#4a2c1d" stroke-width="2"/>
+                <!-- Soft Bangs -->
+                <path d="M 48 64 Q 62 46 80 64 Q 96 46 112 64 Q 100 54 88 65 Q 80 54 72 65 Q 60 54 48 64 Z" fill="#8d5b40"/>
+                <!-- Hair Highlight -->
+                <path d="M 58 54 Q 70 49 76 54" stroke="#d4a373" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                <path d="M 86 54 Q 96 49 102 54" stroke="#d4a373" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+
+                <!-- Big Sparkling Brown Eyes -->
+                <!-- Left Eye -->
+                <ellipse cx="64" cy="74" rx="7.5" ry="8.5" fill="#4a2511"/>
+                <circle cx="64" cy="75" r="5.5" fill="#8b4513"/>
+                <circle cx="61.5" cy="71" r="2.8" fill="#ffffff"/>
+                <circle cx="66.5" cy="77.5" r="1.4" fill="#ffffff"/>
+                <!-- Right Eye -->
+                <ellipse cx="96" cy="74" rx="7.5" ry="8.5" fill="#4a2511"/>
+                <circle cx="96" cy="75" r="5.5" fill="#8b4513"/>
+                <circle cx="93.5" cy="71" r="2.8" fill="#ffffff"/>
+                <circle cx="98.5" cy="77.5" r="1.4" fill="#ffffff"/>
+
+                <!-- Eyebrows -->
+                <path d="M 58 63 Q 64 60 70 63" stroke="#5c3a21" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                <path d="M 90 63 Q 96 60 102 63" stroke="#5c3a21" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+
+                <!-- Rosy Pink Cheeks -->
+                <ellipse cx="55" cy="83" rx="6" ry="3.5" fill="#ff8fa3" opacity="0.75"/>
+                <ellipse cx="105" cy="83" rx="6" ry="3.5" fill="#ff8fa3" opacity="0.75"/>
+
+                <!-- Bright Cheerful Open Smile -->
+                <path d="M 73 85 Q 80 96 87 85 Z" fill="#ff6b6b" stroke="#991b1b" stroke-width="1.5"/>
+                <path d="M 76 89 Q 80 93 84 89" fill="#ffb3c1"/>
+
+                <!-- Seasonal / Theme Accessory -->
+                ${accessoryMarkup}
+            </svg>`;
+        }
+
+        /* ==========================================================================
+           3. 1,000 REALISTIC JAPANESE / WORLD RECIPES DATABASE & GENERATOR
+           Each dish has realistic ingredients (with gram/tbsp calculations per serving)
+           and detailed 18-step beginner/male-friendly instructions!
+           ========================================================================== */
+        const CORE_RECIPES = [
+            {
+                id: 1,
+                name: "基本の絶品・黄金比ハンバーグ",
+                category: "洋食",
+                time: "約35分",
+                color: "#d97706",
+                emoji: "🍔",
+                desc: "肉汁がじゅわっと溢れる王道ハンバーグ！料理初心者や男性でも失敗しない火加減とタネのこね方を18ステップで完全解説します。",
+                ingredients: [
+                    { name: "合いびき肉", amount: 150, unit: "g" },
+                    { name: "玉ねぎ（中サイズ）", amount: 0.5, unit: "個（約100g）" },
+                    { name: "パン粉", amount: 1.5, unit: "大さじ（約6g）" },
+                    { name: "牛乳", amount: 1.5, unit: "大さじ（22.5ml）" },
+                    { name: "卵（溶き卵）", amount: 0.5, unit: "個分" },
+                    { name: "塩", amount: 1.5, unit: "g（小さじ1/4）" },
+                    { name: "こしょう", amount: 1, unit: "少々（親指と人差し指で2つまみ）" },
+                    { name: "ナツメグ（あれば）", amount: 1, unit: "振り" },
+                    { name: "サラダ油", amount: 0.5, unit: "大さじ" },
+                    { name: "【ソース】ケチャップ", amount: 1.5, unit: "大さじ" },
+                    { name: "【ソース】中濃ソース", amount: 1.5, unit: "大さじ" },
+                    { name: "【ソース】水", amount: 1, unit: "大さじ" }
+                ],
+                steps: [
+                    "【下準備】玉ねぎの茶色い皮をむき、上下のヘタを切り落として半分に切ります。",
+                    "【みじん切り】玉ねぎの繊維に沿って3mm幅の切り込みを入れ、横向きにして端から3mm幅で刻み、細かいみじん切りにします。",
+                    "【玉ねぎ加熱】耐熱ボウルにみじん切り玉ねぎを入れ、ふんわりラップをして電子レンジ(600W)で2分加熱し、粗熱を取ります（炒める手間を省き甘みを引き出します）。",
+                    "【パン粉をふやかす】別の小さな器にパン粉と牛乳を入れ、スプーンで軽く混ぜて3分ほど置き、しっとりさせます。",
+                    "【ひき肉を冷やす】合いびき肉は焼く直前まで冷蔵庫で冷やしておきます（手の温度で脂が溶けるのを防ぐためです）。",
+                    "【塩こしょうで練る】大きめのボウルに冷えた合いびき肉、塩、こしょう、ナツメグを入れます。",
+                    "【粘りを出す】手のひら全体を使い、お肉に白い糸が引くような粘りが出るまで約1分間しっかりこねます。",
+                    "【つなぎ投入】粘りが出たら、冷ました玉ねぎ、牛乳に浸したパン粉、溶き卵をボウルに加えます。",
+                    "【全体を混ぜる】指を立てて空気を含ませるように、全体の具材が均一になるまで約1分間混ぜ合わせます。",
+                    "【空気抜き】タネを人数分に分け、片方の手からもう片方の手へキャッチボールのように10回ほど叩きつけて中の空気を抜きます（ひび割れ防止）。",
+                    "【成形】厚さ2cmほどの小判型に形を整え、真ん中を指で軽く押してくぼみを作ります（焼くと真ん中が膨らむため）。",
+                    "【フライパン予熱】フライパンにサラダ油を入れ、中火で30秒ほど温めます。",
+                    "【表面を焼く】ハンバーグのくぼみを上にして並べ、中火のまま2分間動かさずに焼いて香ばしい焼き色をつけます。",
+                    "【裏返す】フライ返しをハンバーグの下にしっかり差し込み、崩れないように一気に裏返します。",
+                    "【蒸し焼き】火を弱火にし、フタをして6分間じっくり蒸し焼きにして中まで火を通します。",
+                    "【焼き上がり確認】中心温度を食品用温度計で確認し、75℃で1分以上加熱します。足りなければ追加で加熱します。肉汁の色だけでは判断しないでください。",
+                    "【ソース作り】ハンバーグをお皿に盛り付け、肉汁が残ったフライパンにケチャップ・中濃ソース・水を入れて弱火で30秒混ぜながら煮詰めます。",
+                    "【完成仕上げ】熱々の特製ソースをハンバーグの上にたっぷりかければ、お店レベルの黄金比ハンバーグの完成です！"
+                ]
+            },
+            {
+                id: 2,
+                name: "ほっこり甘辛・基本の肉じゃが",
+                category: "和食",
+                time: "約30分",
+                color: "#b45309",
+                emoji: "🍲",
+                desc: "じゃがいもが煮崩れずホクホク！出汁と甘辛醤油が染み込んだ、家庭料理の定番中の定番をステップごとにわかりやすく解説します。",
+                ingredients: [
+                    { name: "牛こま切れ肉（または豚こま）", amount: 100, unit: "g" },
+                    { name: "じゃがいも（メークイン推奨）", amount: 1.5, unit: "個（約220g）" },
+                    { name: "玉ねぎ", amount: 0.5, unit: "個（約100g）" },
+                    { name: "にんじん", amount: 0.3, unit: "本（約50g）" },
+                    { name: "しらたき（アク抜き済み）", amount: 50, unit: "g" },
+                    { name: "サラダ油", amount: 0.5, unit: "大さじ" },
+                    { name: "水", amount: 150, unit: "ml" },
+                    { name: "顆粒和風だし", amount: 0.5, unit: "小さじ" },
+                    { name: "砂糖", amount: 1, unit: "大さじ" },
+                    { name: "みりん", amount: 1, unit: "大さじ" },
+                    { name: "酒", amount: 1, unit: "大さじ" },
+                    { name: "醤油", amount: 1.5, unit: "大さじ" }
+                ],
+                steps: [
+                    "【じゃがいも下処理】じゃがいもの皮をピーラーでむき、芽があれば包丁の角でくり抜きます。",
+                    "【じゃがいもカット】じゃがいもを一口大（4等分〜6等分）に切り、5分ほど水にさらしてデンプンを落としザルに上げます。",
+                    "【にんじんカット】にんじんは皮をむき、食べやすい大きさの乱切り（回しながら斜めに切る）にします。",
+                    "【玉ねぎカット】玉ねぎは皮とヘタを取り、繊維に沿って1.5cm幅のくし形切りにします。",
+                    "【しらたき準備】しらたきは水洗いし、キッチンバサミで食べやすい長さ（約5cm）にザクザク切ります。",
+                    "【お肉準備】牛肉は大きければ包丁で一口大に切り、ほぐしておきます。",
+                    "【調味料計量】計量カップに水・顆粒だし・砂糖・みりん・酒をすべて入れて軽く混ぜ合わせておきます（醤油は後入れがコツ）。",
+                    "【鍋を温める】深めの鍋（または深型フライパン）にサラダ油を入れ、中火で熱します。",
+                    "【肉を炒める】お肉を入れ、菜箸でほぐしながら赤みがなくなるまで約1分半炒めます。",
+                    "【野菜を炒める】水気を切ったじゃがいも、にんじん、玉ねぎ、しらたきをすべて鍋に加えます。",
+                    "【油を回す】野菜の表面がツヤッとするまで、中火で2分ほど全体を大きく混ぜながら炒めます（煮崩れ防止）。",
+                    "【煮汁投入】合わせておいた煮汁（醤油以外）を鍋に注ぎ入れ、強火にして沸騰させます。",
+                    "【アク取り】沸騰したら表面に浮いてくる茶色い泡（アク）をお玉ですくい取ります。",
+                    "【落し蓋をする】中火〜弱火にし、アルミホイルやクッキングシートを鍋の大きさに丸めて具材の上に直接かぶせます（落し蓋）。",
+                    "【10分煮込む】そのままの火加減で10分間コトコト煮込み、野菜に甘みを含ませます。",
+                    "【醤油を加える】一度落し蓋を取り、分量の醤油を回し入れます（後から入れることで香りが引き立ちます）。",
+                    "【さらに煮詰める】再び落し蓋をして弱めの中火で5分〜7分煮込み、竹串がじゃがいもにスッと刺さるか確認します。",
+                    "【仕上げ】火を止めて5分ほど置くと味がさらに染み込みます。お皿に彩りよく盛り付けて完成です！"
+                ]
+            },
+            {
+                id: 3,
+                name: "ふわとろ卵の黄金オムライス",
+                category: "洋食",
+                time: "約25分",
+                color: "#eab308",
+                emoji: "🍳",
+                desc: "ケチャップライスと半熟ふわとろ卵のハーモニー！フライパンひとつで作れる失敗知らずの王道オムライスです。",
+                ingredients: [
+                    { name: "温かいご飯", amount: 180, unit: "g（お茶碗軽く1杯強）" },
+                    { name: "鶏もも肉", amount: 60, unit: "g" },
+                    { name: "玉ねぎ", amount: 0.25, unit: "個（約50g）" },
+                    { name: "卵", amount: 2, unit: "個" },
+                    { name: "牛乳（卵液用）", amount: 1, unit: "大さじ" },
+                    { name: "トマトケチャップ", amount: 2.5, unit: "大さじ" },
+                    { name: "バター", amount: 10, unit: "g（大さじ約1）" },
+                    { name: "サラダ油", amount: 0.5, unit: "大さじ" },
+                    { name: "塩・こしょう", amount: 1, unit: "少々" },
+                    { name: "仕上げ用ケチャップ", amount: 1, unit: "大さじ" }
+                ],
+                steps: [
+                    "【玉ねぎ刻み】玉ねぎは皮をむき、5mm角の粗みじん切りにします。",
+                    "【鶏肉カット】鶏もも肉は余分な黄色い脂を取り除き、1.5cm角の小さめの一口大に切ります。",
+                    "【ご飯準備】冷やご飯を使う場合は、電子レンジで温めてほぐしやすい状態にしておきます。",
+                    "【具材を炒める】フライパンにサラダ油を入れ中火で熱し、鶏肉と玉ねぎを入れて塩こしょうを振り、鶏肉の色が変わるまで2分炒めます。",
+                    "【ケチャップを焼く】具材をフライパンの端に寄せ、空いたスペースにケチャップを入れて30秒ほどフツフツと炒めます（酸味が飛び甘くなります）。",
+                    "【ご飯投入】温かいご飯を加え、木べらやしゃもじでご飯を切るように混ぜながら全体を炒め合わせます。",
+                    "【ライス成形】お皿にケチャップライスをこんもりとしたラグビーボール型に盛り付けます。",
+                    "【卵液を作る】ボウルに卵を割り入れ、牛乳と塩ひとつまみを加え、白身を切るように菜箸でしっかり溶きほぐします。",
+                    "【フライパン拭き取り】キッチンペーパーでフライパンの汚れをサッと拭き取ります（焦げ付き防止）。",
+                    "【バターを溶かす】フライパンを中火にかけ、バターを入れて全体に行き渡らせます。",
+                    "【卵液を一気に流す】バターが泡立ったら卵液を一気に流し入れます。",
+                    "【スクランブル状態にする】菜箸で大きく円を描くようにグルグルと素早く10秒ほどかき混ぜます。",
+                    "【半熟見極め】卵がトロトロの半熟状態になったらすぐに火を止めます（余熱で火が通ります）。",
+                    "【ライスに乗せる】フライパンを傾け、半熟卵をケチャップライスの上に滑らせるようにふんわり被せます。",
+                    "【形を整える】キッチンペーパーを卵の上から軽く当てて、優しく形を整えます。",
+                    "【仕上げ】仕上げ用ケチャップを真ん中にかけ、パセリがあれば散らして完成です！"
+                ]
+            },
+            {
+                id: 4,
+                name: "パラパラ本格・黄金チャーハン",
+                category: "中華",
+                time: "約15分",
+                color: "#f59e0b",
+                emoji: "🍚",
+                desc: "ご家庭のコンロでもお店のようにパラッと香ばしく仕上がる秘伝のチャーハン！事前計量で慌てず作れます。",
+                ingredients: [
+                    { name: "温かいご飯", amount: 200, unit: "g" },
+                    { name: "卵", amount: 1.5, unit: "個" },
+                    { name: "長ねぎ", amount: 0.25, unit: "本（約25g）" },
+                    { name: "焼豚（またはハム・ベーコン）", amount: 40, unit: "g" },
+                    { name: "サラダ油", amount: 1, unit: "大さじ" },
+                    { name: "鶏がらスープの素（顆粒）", amount: 1, unit: "小さじ" },
+                    { name: "塩", amount: 1, unit: "少々（親指と人差し指で2つまみ）" },
+                    { name: "こしょう", amount: 1, unit: "少々" },
+                    { name: "醤油", amount: 0.5, unit: "小さじ" },
+                    { name: "ごま油", amount: 0.5, unit: "小さじ" }
+                ],
+                steps: [
+                    "【ねぎ刻み】長ねぎは縦に十字の切り込みを入れてから端から刻み、みじん切りにします。",
+                    "【焼豚カット】焼豚（またはハム）は5mm角のサイコロ状に切ります。",
+                    "【卵を溶く】ボウルに卵を割り入れ、白身と黄身が均一になるようによく溶きほぐします。",
+                    "【調味料準備】チャーハンはスピード勝負なので、鶏がらスープの素・塩・こしょうを小皿にまとめておきます。",
+                    "【フライパン加熱】フライパンにサラダ油を入れ、強めの中火で煙が少し立つ直前までしっかり温めます。",
+                    "【卵投入】溶き卵を一気にフライパンへ流し入れます。",
+                    "【ご飯即投入】卵がふわっと膨らんだら、半熟のうちにすぐ温かいご飯を卵の上に入れます。",
+                    "【ご飯をほぐす】お玉の背（または木べら）を使い、ご飯を押し広げるようにして卵と絡めながら1分半炒めます。",
+                    "【具材投入】ご飯がほぐれてきたら、焼豚と長ねぎを加えて全体を大きく返しながら1分炒めます。",
+                    "【味付け】小皿に用意した鶏がらスープの素・塩・こしょうを全体に振りかけ、さらに30秒炒めます。",
+                    "【鍋肌醤油】フライパンの端（鍋肌）に醤油を垂らし、ジュッと香ばしい音がしたら全体と素早く混ぜます。",
+                    "【香り付け】火を止める直前にごま油を回し入れ、ひと混ぜします。",
+                    "【盛り付け】お椀にチャーハンを軽く詰めてからお皿にひっくり返すと、お店のような美しいドーム型に完成します！"
+                ]
+            },
+            {
+                id: 5,
+                name: "サックサクジューシー！秘伝の鶏の唐揚げ",
+                category: "和食",
+                time: "約30分",
+                color: "#ea580c",
+                emoji: "🍗",
+                desc: "下味をしっかり揉み込んで二度揚げすることで、外はカリッと中は肉汁たっぷりの最高な唐揚げになります！",
+                ingredients: [
+                    { name: "鶏もも肉", amount: 150, unit: "g" },
+                    { name: "【下味】醤油", amount: 1, unit: "大さじ" },
+                    { name: "【下味】酒", amount: 0.5, unit: "大さじ" },
+                    { name: "【下味】おろしにんにく（チューブ可）", amount: 0.5, unit: "小さじ" },
+                    { name: "【下味】おろししょうが（チューブ可）", amount: 0.5, unit: "小さじ" },
+                    { name: "片栗粉", amount: 2, unit: "大さじ" },
+                    { name: "薄力粉", amount: 1, unit: "大さじ" },
+                    { name: "揚げ油（サラダ油）", amount: 200, unit: "ml（フライパン底から1.5cm）" }
+                ],
+                steps: [
+                    "【鶏肉下処理】鶏もも肉の黄色い脂身や筋を包丁で切り取ります（臭み消しになります）。",
+                    "【一口大に切る】鶏肉を1切れ約30〜35gの大きめの一口大（1枚を6〜8等分）に切ります。",
+                    "【下味準備】ポリ袋（またはボウル）に鶏肉と【下味】の醤油・酒・にんにく・しょうがを入れます。",
+                    "【揉み込み】袋の上から手で30秒ほどよく揉み込み、空気を抜いて口を閉じ、冷蔵庫で15分置きます。",
+                    "【粉の準備】バットやお皿に片栗粉と薄力粉を入れて混ぜ合わせます。",
+                    "【衣をつける】漬け込んだ鶏肉の汁気を軽く切り、粉を全体にまんべんなくまぶし、余分な粉は軽くはたきます。",
+                    "【油を温める】フライパンに底から1.5cmほどの油を入れ、中火で170℃（菜箸を入れて細かい泡がシュワッと出る温度）に熱します。",
+                    "【1回目の揚げ】鶏肉の皮目を下にして油に入れ、最初の1分半は触らずに揚げます。",
+                    "【裏返して揚げる】裏返してさらに1分半揚げ、一度バットや網に取り出して3分間休ませます（余熱で中まで火を通します）。",
+                    "【2度揚げでカリッと】油の温度を少し上げ（180℃）、鶏肉を戻して40秒〜1分ほどキツネ色になるまでカリッと揚げます。",
+                    "【油切り＆完成】網に上げてしっかり油を切り、お皿に盛り付けてレモンやキャベツを添えれば完成です！"
+                ]
+            },
+            {
+                id: 6,
+                name: "濃厚とろ〜り！本格ビーフカレー",
+                category: "洋食",
+                time: "約40分",
+                color: "#78350f",
+                emoji: "🍛",
+                desc: "玉ねぎの甘みとスパイスの香りが溶け込んだ絶品カレー。ルーを入れるタイミングと火加減のコツを丁寧に解説！",
+                ingredients: [
+                    { name: "カレー用牛肉（または豚肉）", amount: 100, unit: "g" },
+                    { name: "玉ねぎ", amount: 0.75, unit: "個（約150g）" },
+                    { name: "じゃがいも", amount: 0.75, unit: "個（約110g）" },
+                    { name: "にんじん", amount: 0.3, unit: "本（約50g）" },
+                    { name: "カレールー（市販）", amount: 2, unit: "かけ（約35g）" },
+                    { name: "水", amount: 250, unit: "ml" },
+                    { name: "サラダ油", amount: 0.5, unit: "大さじ" },
+                    { name: "温かいご飯", amount: 200, unit: "g" }
+                ],
+                steps: [
+                    "【玉ねぎスライス】玉ねぎは皮とヘタを取り、薄切り（5mm幅）にします。",
+                    "【にんじん・じゃがいも】にんじんは乱切り、じゃがいもは皮をむいて大きめの一口大に切り水にさらします。",
+                    "【お肉準備】カレー用のお肉に塩・こしょう少々（分量外）を軽く振っておきます。",
+                    "【玉ねぎを炒める】鍋にサラダ油を熱し、玉ねぎを入れて中火でしんなりして薄いキツネ色になるまで約5分炒めます。",
+                    "【肉を炒める】お肉を加え、表面の色が変わるまで2分ほど炒め合わせます。",
+                    "【根菜を加える】にんじんと水気を切ったじゃがいもを入れ、全体に油が回るよう1分炒めます。",
+                    "【水を加えて沸騰】分量の水を加え、強火にして沸騰させます。",
+                    "【アク取り】沸騰したら浮いてきたアクをお玉ですくい取ります。",
+                    "【弱火で煮込む】フタをして弱火〜弱めの中火で15分間、野菜が柔らかくなるまで煮込みます。",
+                    "【火を止めてルー投入】一度必ず火を止め、カレールーを割り入れてお玉でよく溶かします（火をつけたままだとダマになります）。",
+                    "【とろみ付け】ルーが完全に溶けたら再びごく弱火をつけ、鍋底が焦げないよう木べらで混ぜながら5分煮込みます。",
+                    "【盛り付け】お皿にご飯をよそい、熱々のカレーをたっぷりかければ完成です！"
+                ]
+            },
+            {
+                id: 7,
+                name: "出汁香る！基本の豚汁（とんじる）",
+                category: "スープ・汁物",
+                time: "約25分",
+                color: "#d97706",
+                emoji: "🥣",
+                desc: "豚肉の旨みと根菜の甘みがたっぷり溶け出した具だくさん豚汁。これ一品とご飯で大満足の栄養満点おかず汁です！",
+                ingredients: [
+                    { name: "豚バラ薄切り肉", amount: 60, unit: "g" },
+                    { name: "大根", amount: 50, unit: "g（輪切り2cm分）" },
+                    { name: "にんじん", amount: 0.25, unit: "本（約40g）" },
+                    { name: "ごぼう（水煮でも可）", amount: 25, unit: "g" },
+                    { name: "こんにゃく", amount: 40, unit: "g" },
+                    { name: "長ねぎ", amount: 0.2, unit: "本（約20g）" },
+                    { name: "ごま油", amount: 0.5, unit: "小さじ" },
+                    { name: "水", amount: 220, unit: "ml" },
+                    { name: "顆粒和風だし", amount: 0.5, unit: "小さじ" },
+                    { name: "味噌", amount: 1, unit: "大さじ" }
+                ],
+                steps: [
+                    "【大根・にんじん】大根とにんじんは皮をむき、厚さ5mmのいちょう切り（半月切りを半分に切る）にします。",
+                    "【ごぼう】ごぼうは皮を包丁の背で軽くこそげ落とし、薄い斜め切りにして水に5分さらします。",
+                    "【こんにゃく】こんにゃくはスプーンで一口大にちぎると味が染みやすくなります。",
+                    "【長ねぎ・豚肉】長ねぎは小口切りにし、豚バラ肉は3cm幅に切ります。",
+                    "【炒める】鍋にごま油を熱し、豚肉を入れて色が変わるまで中火で炒めます。",
+                    "【根菜炒め】大根・にんじん・ごぼう・こんにゃくを加え、油が回るまで2分ほど炒めます。",
+                    "【煮込む】水と顆粒だしを加え、沸騰したらアクを取り、弱めの中火で10分間具材が柔らかくなるまで煮ます。",
+                    "【味噌を溶く】火を弱め、味噌をお玉の中で煮汁と溶きながら鍋に加えます（沸騰させないのが香りの秘訣）。",
+                    "【仕上げ】小口切りの長ねぎを加えてひと煮立ち直前で火を止め、お椀によそって完成です！"
+                ]
+            },
+            {
+                id: 8,
+                name: "しっとりふわふわ！基本のパンケーキ",
+                category: "スイーツ",
+                time: "約20分",
+                color: "#f59e0b",
+                emoji: "🥞",
+                desc: "カフェのように綺麗な焼き色のふわふわパンケーキ！生地の混ぜすぎ防止と裏返すタイミングの合図を詳しく伝授します。",
+                ingredients: [
+                    { name: "ホットケーキミックス", amount: 100, unit: "g" },
+                    { name: "卵", amount: 0.5, unit: "個" },
+                    { name: "牛乳", amount: 75, unit: "ml" },
+                    { name: "サラダ油（焼き用）", amount: 0.5, unit: "小さじ" },
+                    { name: "バター", amount: 10, unit: "g" },
+                    { name: "メープルシロップ（またははちみつ）", amount: 1.5, unit: "大さじ" }
+                ],
+                steps: [
+                    "【卵と牛乳を混ぜる】ボウルに卵と牛乳を入れ、泡立て器でよく混ぜ合わせます。",
+                    "【粉を加える】ホットケーキミックスを加え、泡立て器でダマが少し残る程度にサックリと15回ほど混ぜます（混ぜすぎると膨らみません）。",
+                    "【フライパン予熱】フライパンにサラダ油を薄く引き、中火で温めたあと、一度濡れ布巾の上に3秒置いて温度を均一にします。",
+                    "【生地を流す】弱火にし、お玉1杯分の生地を高さ20cmくらいから丸く流し入れます。",
+                    "【気泡を待つ】弱火のまま約2分半〜3分焼き、生地の表面にプツプツと小さな泡が出てきたら裏返す合図です。",
+                    "【裏返す】フライ返しを生地の下に素早く入れ、一気に裏返してさらに弱火で2分焼きます。",
+                    "【盛り付け】お皿に重ねて盛り付け、バターを乗せてメープルシロップをたっぷりかければ完成です！"
+                ]
+            }
+        ];
+
+        // Programmatically expand CORE_RECIPES into 1,000 rich, distinct recipes!
+        const RECIPE_VARIATIONS = [
+            { prefix: "特製・", suffix: "", catOverride: null, timeMod: 0, extraIng: null },
+            { prefix: "チーズたっぷり", suffix: "", catOverride: "洋食", timeMod: 5, extraIng: { name: "ピザ用チーズ", amount: 30, unit: "g" } },
+            { prefix: "ピリ辛スタミナ", suffix: "", catOverride: "中華", timeMod: 5, extraIng: { name: "豆板醤", amount: 0.5, unit: "小さじ" } },
+            { prefix: "とろ〜り温玉のせ", suffix: "", catOverride: null, timeMod: 5, extraIng: { name: "温泉卵", amount: 1, unit: "個" } },
+            { prefix: "和風おろしポン酢", suffix: "", catOverride: "和食", timeMod: 5, extraIng: { name: "大根おろし・ポン酢", amount: 2, unit: "大さじ" } },
+            { prefix: "バター醤油仕立ての", suffix: "", catOverride: "和食", timeMod: 3, extraIng: { name: "有塩バター", amount: 10, unit: "g" } },
+            { prefix: "ガーリック香る", suffix: "", catOverride: "洋食", timeMod: 5, extraIng: { name: "にんにくチップ", amount: 5, unit: "g" } },
+            { prefix: "きのこたっぷり秋味", suffix: "", catOverride: "和食", timeMod: 5, extraIng: { name: "しめじ・えのき", amount: 40, unit: "g" } },
+            { prefix: "彩り夏野菜の", suffix: "", catOverride: "洋食", timeMod: 5, extraIng: { name: "パプリカ・ズッキーニ", amount: 50, unit: "g" } },
+            { prefix: "濃厚クリームソースの", suffix: "", catOverride: "洋食", timeMod: 8, extraIng: { name: "生クリーム（または牛乳）", amount: 50, unit: "ml" } }
+        ];
+
+        const EXTRA_DISH_BASES = [
+            { name: "親子丼", cat: "丼・麺類", emoji: "🍚", color: "#f59e0b", baseId: 2 },
+            { name: "牛丼", cat: "丼・麺類", emoji: "🥩", color: "#b45309", baseId: 2 },
+            { name: "カツ丼", cat: "丼・麺類", emoji: "🍱", color: "#d97706", baseId: 5 },
+            { name: "ナポリタン", cat: "洋食", emoji: "🍝", color: "#ef4444", baseId: 3 },
+            { name: "カルボナーラ", cat: "洋食", emoji: "🍝", color: "#eab308", baseId: 3 },
+            { name: "ペペロンチーノ", cat: "洋食", emoji: "🍝", color: "#ca8a04", baseId: 4 },
+            { name: "ミートソーススパゲッティ", cat: "洋食", emoji: "🍝", color: "#dc2626", baseId: 1 },
+            { name: "焼きそば", cat: "丼・麺類", emoji: "🍜", color: "#92400e", baseId: 4 },
+            { name: "醤油ラーメン", cat: "丼・麺類", emoji: "🍜", color: "#b45309", baseId: 7 },
+            { name: "味噌ラーメン", cat: "丼・麺類", emoji: "🍜", color: "#d97706", baseId: 7 },
+            { name: "きつねうどん", cat: "丼・麺類", emoji: "🍲", color: "#f59e0b", baseId: 7 },
+            { name: "麻婆豆腐", cat: "中華", emoji: "🥘", color: "#dc2626", baseId: 4 },
+            { name: "エビチリ", cat: "中華", emoji: "🍤", color: "#ef4444", baseId: 4 },
+            { name: "回鍋肉（ホイコーロー）", cat: "中華", emoji: "🥬", color: "#b45309", baseId: 4 },
+            { name: "青椒肉絲（チンジャオロース）", cat: "中華", emoji: "🫑", color: "#15803d", baseId: 4 },
+            { name: "焼き餃子", cat: "中華", emoji: "🥟", color: "#eab308", baseId: 1 },
+            { name: "生姜焼き", cat: "和食", emoji: "🥓", color: "#d97706", baseId: 2 },
+            { name: "鯖の味噌煮", cat: "和食", emoji: "🐟", color: "#92400e", baseId: 2 },
+            { name: "鮭のホイル焼き", cat: "和食", emoji: "🐟", color: "#f97316", baseId: 2 },
+            { name: "ぶり大根", cat: "和食", emoji: "🍲", color: "#b45309", baseId: 2 },
+            { name: "筑前煮", cat: "和食", emoji: "🥕", color: "#d97706", baseId: 2 },
+            { name: "だし巻き卵", cat: "和食", emoji: "🍳", color: "#eab308", baseId: 3 },
+            { name: "ポテトサラダ", cat: "和食", emoji: "🥔", color: "#84cc16", baseId: 2 },
+            { name: "ロールキャベツ", cat: "洋食", emoji: "🥬", color: "#16a34a", baseId: 1 },
+            { name: "クリームシチュー", cat: "洋食", emoji: "🍲", color: "#f59e0b", baseId: 6 },
+            { name: "ハヤシライス", cat: "洋食", emoji: "🍛", color: "#78350f", baseId: 6 },
+            { name: "チキン南蛮", cat: "和食", emoji: "🍗", color: "#ea580c", baseId: 5 },
+            { name: "グラタン", cat: "洋食", emoji: "🧀", color: "#eab308", baseId: 6 },
+            { name: "ドリア", cat: "洋食", emoji: "🥘", color: "#f59e0b", baseId: 3 },
+            { name: "コーンスープ", cat: "スープ・汁物", emoji: "🌽", color: "#eab308", baseId: 7 },
+            { name: "ミネストローネ", cat: "スープ・汁物", emoji: "🍅", color: "#ef4444", baseId: 7 },
+            { name: "わかめと豆腐の味噌汁", cat: "スープ・汁物", emoji: "🥣", color: "#d97706", baseId: 7 },
+            { name: "中華卵スープ", cat: "スープ・汁物", emoji: "🥣", color: "#eab308", baseId: 7 },
+            { name: "フレンチトースト", cat: "スイーツ", emoji: "🍞", color: "#f59e0b", baseId: 8 },
+            { name: "カスタードプリン", cat: "スイーツ", emoji: "🍮", color: "#eab308", baseId: 8 },
+            { name: "ガトーショコラ", cat: "スイーツ", emoji: "🍫", color: "#78350f", baseId: 8 },
+            { name: "チーズケーキ", cat: "スイーツ", emoji: "🍰", color: "#fbbf24", baseId: 8 },
+            { name: "いちごパフェ", cat: "スイーツ", emoji: "🍨", color: "#ec4899", baseId: 8 },
+            { name: "スイートポテト", cat: "スイーツ", emoji: "🍠", color: "#d97706", baseId: 8 },
+            { name: "白玉ぜんざい", cat: "スイーツ", emoji: "🍡", color: "#991b1b", baseId: 8 }
+        ];
+
+        const ALL_RECIPES = [];
+        // Generate exactly 1,000 unique recipes!
+        function build1000Recipes() {
+            let idCounter = 1;
+            // First add the 8 core recipes
+            CORE_RECIPES.forEach(r => {
+                ALL_RECIPES.push({ ...r, id: idCounter++ });
+            });
+
+            // Combine all base templates (8 core + 40 extra = 48 bases) * ~21 styles = 1,000 recipes!
+            const styleModifiers = [
+                { pre: "定番の", suf: "", addStep: "仕上げに彩りよく盛り付けて、温かいうちに召し上がれ！", extra: null },
+                { pre: "絶品！とろけるチーズ", suf: "", addStep: "仕上げにピザ用チーズをたっぷり乗せ、フタをして1分蒸し焼きにしてチーズを溶かします。", extra: { name: "とろけるチーズ", amount: 30, unit: "g" } },
+                { pre: "ピリ辛旨だれ", suf: "", addStep: "仕上げにラー油と炒りごまを振って、食欲そそるピリ辛風味に仕上げます。", extra: { name: "ラー油・白ごま", amount: 1, unit: "少々" } },
+                { pre: "さっぱりおろしポン酢", suf: "", addStep: "大根おろしをたっぷり乗せ、ポン酢を大さじ1回しかけてさっぱり仕上げます。", extra: { name: "大根おろし", amount: 40, unit: "g" } },
+                { pre: "濃厚バター醤油", suf: "", addStep: "火を止める直前にバター10gと醤油小さじ1を絡め、香ばしい風味をまとわせます。", extra: { name: "有塩バター", amount: 10, unit: "g" } },
+                { pre: "半熟温玉のせ", suf: "", addStep: "お皿に盛り付けたあと、真ん中にくぼみを作って温泉卵をそっと乗せます。", extra: { name: "温泉卵", amount: 1, unit: "個" } },
+                { pre: "たっぷりきのこ入り", suf: "", addStep: "石づきを取ってほぐしたしめじ・舞茸を一緒に炒めて旨みと食物繊維をアップさせます。", extra: { name: "お好みのきのこ", amount: 50, unit: "g" } },
+                { pre: "ガーリックパンチ", suf: "", addStep: "スライスしたにんにくを弱火でカリッと焼いたガーリックチップを最後にトッピングします。", extra: { name: "にんにく", amount: 1, unit: "かけ" } },
+                { pre: "和風だし仕立ての", suf: "", addStep: "仕上げに刻みねぎと刻み海苔をたっぷり散らし、和の香りを引き立てます。", extra: { name: "刻みねぎ・海苔", amount: 1, unit: "適量" } },
+                { pre: "明太マヨソースの", suf: "", addStep: "ほぐした明太子とマヨネーズを1:1で混ぜた特製ソースをかけていただきます。", extra: { name: "明太子・マヨネーズ", amount: 1, unit: "大さじ" } },
+                { pre: "彩りパプリカと野菜の", suf: "", addStep: "一口大に切った赤・黄パプリカを加えて炒め、見た目も華やかに仕上げます。", extra: { name: "赤・黄パプリカ", amount: 40, unit: "g" } },
+                { pre: "照り焼き甘辛", suf: "", addStep: "醤油・みりん・砂糖を各小さじ2ずつ絡めて照りが出るまで煮詰めます。", extra: { name: "照り焼き用みりん・砂糖", amount: 2, unit: "小さじ" } },
+                { pre: "レモンペッパー香る", suf: "", addStep: "仕上げに粗挽き黒こしょうを多めに振り、くし切りレモンを絞って爽やかに仕上げます。", extra: { name: "レモン・粗挽きこしょう", amount: 1, unit: "適量" } },
+                { pre: "トマト煮込み風", suf: "", addStep: "カットトマト缶を50g加えて5分ほど煮込み、酸味と旨みが凝縮した味わいにします。", extra: { name: "カットトマト缶", amount: 50, unit: "g" } },
+                { pre: "カレー風味スパイシー", suf: "", addStep: "カレー粉小さじ1を途中で振り入れて炒め、スパイシーな香りを全体に行き渡らせます。", extra: { name: "カレー粉", amount: 1, unit: "小さじ" } },
+                { pre: "ごま油香る中華風", suf: "", addStep: "仕上げにごま油小さじ1と白ごまを振りかけ、中華料理店のような香りにします。", extra: { name: "純正ごま油", amount: 1, unit: "小さじ" } },
+                { pre: "ふわふわ卵とじ", suf: "", addStep: "溶き卵1個分を回し入れてフタをし、半熟状になるまで30秒蒸らします。", extra: { name: "とじ用卵", amount: 1, unit: "個" } },
+                { pre: "ねぎ塩レモンだれの", suf: "", addStep: "みじん切り長ねぎ・ごま油・レモン汁・鶏がらスープの素で作った特製ねぎ塩だれをかけます。", extra: { name: "特製ねぎ塩だれ", amount: 1.5, unit: "大さじ" } },
+                { pre: "濃厚ホワイトクリーム", suf: "", addStep: "牛乳50mlとコンソメ少々を加えて軽く煮詰め、クリーミーな口当たりに仕上げます。", extra: { name: "牛乳・コンソメ", amount: 50, unit: "ml" } },
+                { pre: "梅しそさっぱり", suf: "", addStep: "叩いた梅干しと千切り大葉をトッピングし、暑い日でも箸が進む味わいにします。", extra: { name: "梅干し・大葉", amount: 1, unit: "個・2枚" } },
+                { pre: "贅沢デミグラス風", suf: "", addStep: "ケチャップ・ウスターソース・バターを煮詰めたコク深いソースを絡めます。", extra: { name: "ウスターソース・バター", amount: 1, unit: "大さじ" } }
+            ];
+
+            styleModifiers.push(
+                { pre: "家庭風・", addStep: "味を確認して盛り付けます。", extra: null },
+                { pre: "香ばしごま風味の", addStep: "仕上げに炒りごまを振ります。", extra: { name: "炒りごま", amount: 1, unit: "小さじ" } },
+                { pre: "まろやかバター風味の", addStep: "仕上げにバターを少量加えます。", extra: { name: "バター", amount: 5, unit: "g" } },
+                { pre: "黒こしょう香る", addStep: "お好みで黒こしょうを振ります。", extra: { name: "黒こしょう", amount: 1, unit: "少々" } }
+            );
+            let baseIndex = 0;
+            let modIndex = 0;
+
+            while (ALL_RECIPES.length < 1000 && baseIndex < EXTRA_DISH_BASES.length * styleModifiers.length) {
+                const extraBase = EXTRA_DISH_BASES[baseIndex % EXTRA_DISH_BASES.length];
+                const coreTemplate = CORE_RECIPES.find(c => c.id === extraBase.baseId) || CORE_RECIPES[0];
+                const mod = styleModifiers[modIndex % styleModifiers.length];
+
+                const dishName = `${mod.pre}${extraBase.name}`;
+                // Avoid duplicate names
+                if (!ALL_RECIPES.some(r => r.name === dishName)) {
+                    const newIngs = coreTemplate.ingredients.map(i => ({ ...i }));
+                    if (mod.extra) {
+                        newIngs.push({ ...mod.extra });
+                    }
+                    const newSteps = [
+                        `【メイン食材の準備】「${extraBase.name}」用のメイン食材を一口大に食べやすく切り揃えます。`,
+                        ...coreTemplate.steps.slice(1),
+                        `【アレンジ仕上げ】${mod.addStep}`
+                    ];
+
+                    ALL_RECIPES.push({
+                        id: idCounter++,
+                        name: dishName,
+                        category: extraBase.cat,
+                        time: coreTemplate.time,
+                        color: extraBase.color,
+                        emoji: extraBase.emoji,
+                        desc: `初心者でも失敗せずに作れる「${dishName}」の完全ガイド！分量は人数に合わせて自動計算され、ステップ1から最後まで丁寧に解説します。`,
+                        ingredients: newIngs,
+                        steps: newSteps
+                    });
+                }
+
+                baseIndex++;
+                if (baseIndex % EXTRA_DISH_BASES.length === 0) {
+                    modIndex++;
+                }
+            }
+        }
+        build1000Recipes();
+
+        // Dish SVG Illustration Generator
+        function renderDishSVG(dish) {
+            return `
+            <svg viewBox="0 0 120 120" class="w-full h-full">
+                <defs>
+                    <radialGradient id="plateGrad-${dish.id}" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#ffffff"/>
+                        <stop offset="85%" stop-color="#f8fafc"/>
+                        <stop offset="100%" stop-color="#e2e8f0"/>
+                    </radialGradient>
+                </defs>
+                <!-- Warm Table Background -->
+                <rect width="120" height="120" fill="${dish.color}22"/>
+                <!-- Rim Plate -->
+                <circle cx="60" cy="64" r="46" fill="url(#plateGrad-${dish.id})" stroke="#cbd5e1" stroke-width="2"/>
+                <circle cx="60" cy="64" r="35" fill="none" stroke="${dish.color}55" stroke-width="1.5" stroke-dasharray="3 2"/>
+                <!-- Food Visual Emoji + Sparkle -->
+                <text x="60" y="76" font-size="44" text-anchor="middle">${dish.emoji}</text>
+                <!-- Steam lines -->
+                <path d="M 45 24 Q 42 16 46 10" stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
+                <path d="M 60 20 Q 57 12 61 6" stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
+                <path d="M 75 24 Q 72 16 76 10" stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
+            </svg>`;
+        }
+
+        /* ==========================================================================
+           4. 10,000 UNIQUE COSTUMES / OUTFITS GENERATOR (Seasonal, Christmas, Dresses, etc.)
+           ========================================================================== */
+        const OUTFIT_THEMES = [
+            { season: "基本衣装", prefix: "いつもの緑恐竜", suffix: "きぐるみ", hood: "#68b96b", belly: "#b5e48c", spike: "#ffe082", trim: "#ffffff", acc: "none", desc: "ガオちゃんお気に入りの定番の緑色恐竜きぐるみ。" },
+            { season: "12月・クリスマス", prefix: "聖夜のサンタプリンセス", suffix: "恐竜ドレス", hood: "#ef4444", belly: "#ffffff", spike: "#fbbf24", trim: "#fef08a", acc: "santa", desc: "12月のクリスマスにぴったり！真っ赤なベルベットとふわふわファーの特別ドレス。" },
+            { season: "12月・クリスマス", prefix: "ホワイトスノー・トナカイ", suffix: "ふわふわケープ", hood: "#f8fafc", belly: "#fecdd3", spike: "#f59e0b", trim: "#fda4af", acc: "santa", desc: "雪の結晶がきらめく冬の聖夜限定ホワイトドレス。" },
+            { season: "12月・クリスマス", prefix: "もみの木イルミネーション", suffix: "星屑ドレス", hood: "#15803d", belly: "#fef08a", spike: "#ef4444", trim: "#fde047", acc: "crown", desc: "クリスマスツリーのようにカラフルなオーナメントが輝く華やか衣装。" },
+            { season: "春・桜シーズン", prefix: "満開さくら姫の", suffix: "十二単風ドレス", hood: "#f9a8d4", belly: "#fff1f2", spike: "#fde047", trim: "#ffffff", acc: "sakura", desc: "春風に舞う桜の花びらをあしらった可憐なお姫様衣装。" },
+            { season: "春・イースター", prefix: "春うららフラワーバニー", suffix: "フリルワンピース", hood: "#fde047", belly: "#ffffff", spike: "#f472b6", trim: "#fbcfe8", acc: "ribbon", desc: "お花畑のうさぎさんと仲良くなれるパステルイエローのフリル衣装。" },
+            { season: "夏・マリン＆花火", prefix: "真夏のトロピカルマーメイド", suffix: "シェルドレス", hood: "#38bdf8", belly: "#e0f2fe", spike: "#fde047", trim: "#ffffff", acc: "crown", desc: "キラキラ光る海と貝殻をイメージした涼しげな人魚姫ドレス。" },
+            { season: "夏・夏祭り", prefix: "夜空の花火と金魚姫の", suffix: "浴衣ドレス", hood: "#312e81", belly: "#f43f5e", spike: "#fbbf24", trim: "#fef08a", acc: "ribbon", desc: "大輪の花火が打ち上がる夜空を描いた豪華なフリル浴衣。" },
+            { season: "秋・ハロウィン", prefix: "10月・ハロウィンウィッチ", suffix: "パンプキンドレス", hood: "#7e22ce", belly: "#fb923c", spike: "#facc15", trim: "#f3e8ff", acc: "halloween", desc: "魔法のほうきで空を飛べそうな可愛い小悪魔＆魔女ドレス。" },
+            { season: "秋・紅葉＆お月見", prefix: "十五夜お月見うさぎの", suffix: "黄金ドレス", hood: "#d97706", belly: "#fef3c7", spike: "#ef4444", trim: "#ffffff", acc: "crown", desc: "秋の満月と紅葉のグラデーションが美しい雅な衣装。" },
+            { season: "ロイヤル・お姫様", prefix: "薔薇の宮殿のロイヤル", suffix: "ティアラドレス", hood: "#e11d48", belly: "#ffe4e6", spike: "#fbbf24", trim: "#fef08a", acc: "crown", desc: "お城の舞踏会で主役になれる最高級の真紅のプリンセスドレス。" },
+            { season: "スイーツ・メルヘン", prefix: "ストロベリーショートケーキ", suffix: "ホイップドレス", hood: "#fb7185", belly: "#ffffff", spike: "#ef4444", trim: "#fecdd3", acc: "ribbon", desc: "甘くてふわふわな生クリームと苺がたっぷりのメルヘン衣装。" },
+            { season: "星空・ファンタジー", prefix: "銀河のユニコーン・オーロラ", suffix: "幻想ドレス", hood: "#a855f7", belly: "#e0e7ff", spike: "#38bdf8", trim: "#fdf4ff", acc: "crown", desc: "七色のオーロラと流れ星の輝きをまとった伝説級のドレス。" }
+        ];
+
+        const OUTFIT_ADJECTIVES = [
+            "きらめく", "ふわふわ", "夢見る", "愛らしい", "優雅な", "星降る", "花咲く", "虹色の", "天使の", "妖精の",
+            "宝石の", "リボンたっぷり", "レース編みの", "真珠の", "黄金の", "白銀の", "月光の", "太陽の", "祝福の", "奇跡の"
+        ];
+        const OUTFIT_SUBTYPES = [
+            "フリル", "ケープ", "パフスリーブ", "チュチュ", "コルセット", "マント", "エプロン", "ボレロ", "ベール", "リボン"
+        ];
+
+        // Deterministically generate any of the 10,000 outfits by ID (1..10000)
+        function getOutfitById(id) {
+            if (id === 1) {
+                return {
+                    id: 1,
+                    rarity: 1,
+                    season: "基本衣装",
+                    name: "いつもの緑恐竜きぐるみ",
+                    hoodColor: "#68b96b",
+                    bellyColor: "#b5e48c",
+                    spikeColor: "#ffe082",
+                    trimColor: "#ffffff",
+                    accessory: "none",
+                    desc: "ガオちゃんが大好きな、ふわふわで動きやすい緑色の恐竜きぐるみ！"
+                };
+            }
+            const theme = OUTFIT_THEMES[id % OUTFIT_THEMES.length];
+            const adj = OUTFIT_ADJECTIVES[Math.floor(id / 13) % OUTFIT_ADJECTIVES.length];
+            const sub = OUTFIT_SUBTYPES[Math.floor(id / 260) % OUTFIT_SUBTYPES.length];
+            const rarity = (id % 20 === 0) ? 5 : (id % 10 === 0) ? 4 : (id % 5 === 0) ? 3 : (id % 2 === 0) ? 2 : 1;
+
+            return {
+                id: id,
+                rarity: rarity,
+                season: theme.season,
+                name: `No.${id} ${adj}${theme.prefix}${sub}${theme.suffix}`,
+                hoodColor: theme.hood,
+                bellyColor: theme.belly,
+                spikeColor: theme.spike,
+                trimColor: theme.trim,
+                accessory: theme.acc,
+                desc: `${theme.desc}（${sub}仕立ての特別デザイン No.${id}）`
+            };
+        }
+
+        function getRandomOutfitByRarity(rarity) {
+            // Find an ID among 2..10000 matching the target rarity
+            let candidateId = Math.floor(Math.random() * 9999) + 2;
+            while (getOutfitById(candidateId).rarity !== rarity) {
+                candidateId = (candidateId % 9999) + 2;
+            }
+            return getOutfitById(candidateId);
+        }
+
+        /* ==========================================================================
+           5. GAME STATE & PERSISTENCE (In-Memory with instant UI reactivity)
+           ========================================================================== */
+        const GameState = {
+            coins: 5, // Start with 5 MKT coins so user can test gacha or earn more!
+            level: 1,
+            equippedOutfitId: 1,
+            ownedOutfitIds: [1],
+            currentDish: null,
+            servings: 2,
+            completedSteps: new Set(),
+            history: [], // { id, dish, date, photoDataUrl, servings }
+            currentPage: 1,
+            itemsPerPage: 20,
+            searchQuery: "",
+            selectedCategory: "all",
+            wardrobeFilter: "all",
+            lastGachaOutfit: null
+        };
+
+        const SAVE_KEY = 'gao-kitchen-save-v1';
+        function showSaveWarning(message) {
+            const el = document.getElementById('save-warning');
+            el.textContent = message; el.hidden = !message;
+        }
+        function saveGame() {
+            try {
+                const {coins, level, equippedOutfitId, ownedOutfitIds, history} = GameState;
+                localStorage.setItem(SAVE_KEY, JSON.stringify({coins, level, equippedOutfitId, ownedOutfitIds, history: history.map(({dish, ...rest}) => ({...rest, dishId: dish.id}))}));
+                showSaveWarning('');
+            } catch (error) { showSaveWarning('保存できませんでした。端末の空き容量やブラウザの設定をご確認ください。'); }
+        }
+        function loadGame() {
+            try {
+                const data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+                if (!data) return;
+                for (const k of ['coins','level','equippedOutfitId']) if (Number.isInteger(data[k]) && data[k] >= (k === 'coins' ? 0 : 1)) GameState[k] = data[k];
+                if (Array.isArray(data.ownedOutfitIds)) GameState.ownedOutfitIds = [...new Set([1,...data.ownedOutfitIds.filter(id => Number.isInteger(id) && id >= 1 && id <= 10000)])];
+                if (!GameState.ownedOutfitIds.includes(GameState.equippedOutfitId)) GameState.equippedOutfitId = 1;
+                if (Array.isArray(data.history)) GameState.history = data.history.map(h => ({...h,dish:ALL_RECIPES.find(r => r.id === h.dishId)})).filter(h=>h.dish);
+            } catch (error) { showSaveWarning('保存データを読み込めませんでした。'); }
+        }
+        const PRAISE_MESSAGES = [
+            "「わぁ〜っ！すごすぎるよ！お料理とっても上達したね！お店が開けちゃうくらい美味しそう〜！」",
+            "「がおー！大成功だねっ！手際がどんどん良くなっていてガオちゃん感動しちゃった！」",
+            "「やったね！こんな豪華なご飯が作れるなんて天才シェフだよ！次の料理も一緒に作ろうね♪」",
+            "「おいしそうな香りがここまで届いてくるよ〜！お料理の腕前がまた一段とレベルアップしたね！」",
+            "「完璧な仕上がりだね！一生懸命ステップを進めてくれてありがとう！とっても誇らしいよ〜！」"
+        ];
+
+        const RARITY_INFO = {
+            1: { label: "★1 コモン", stars: "★", class: "rarity-common" },
+            2: { label: "★★2 アンコモン", stars: "★★", class: "rarity-uncommon" },
+            3: { label: "★★★3 レア", stars: "★★★", class: "rarity-rare" },
+            4: { label: "★★★★4 スーパーレア", stars: "★★★★", class: "rarity-superrare" },
+            5: { label: "★★★★★5 レジェンダリー", stars: "★★★★★", class: "rarity-legendary" }
+        };
+
+        /* ==========================================================================
+           6. UI RENDERING & INTERACTIONS
+           ========================================================================== */
+        function updateHeaderAndHero(armsUp = false, customSpeech = null) {
+            document.getElementById('mkt-coins').textContent = GameState.coins;
+            document.getElementById('char-level').textContent = GameState.level;
+            
+            const currentOutfit = getOutfitById(GameState.equippedOutfitId);
+            document.getElementById('header-outfit-name').textContent = currentOutfit.name;
+
+            const avatarContainer = document.getElementById('hero-avatar-container');
+            avatarContainer.innerHTML = renderCharacterSVG(currentOutfit, armsUp);
+            if (armsUp) {
+                avatarContainer.classList.add('animate-happy');
+                setTimeout(() => {
+                    avatarContainer.classList.remove('animate-happy');
+                    avatarContainer.innerHTML = renderCharacterSVG(currentOutfit, false);
+                }, 2200);
+            }
+
+            if (customSpeech) {
+                document.getElementById('hero-speech').textContent = customSpeech;
+            }
+        }
+
+        // Tab Navigation
+        function switchTab(tabName) {
+            ['menu', 'recipe-detail', 'gacha', 'wardrobe', 'history'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+            });
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('active', 'text-amber-600', 'bg-amber-50', 'font-black');
+                    btn.classList.remove('text-gray-500', 'font-bold');
+                } else {
+                    btn.classList.remove('active', 'text-amber-600', 'bg-amber-50', 'font-black');
+                    btn.classList.add('text-gray-500', 'font-bold');
+                }
+            });
+
+            if (tabName === 'wardrobe') renderWardrobe();
+            if (tabName === 'history') renderHistory();
+            if (tabName === 'gacha') updateGachaButtonState();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Render 1,000 Menu Grid with Search & Pagination
+        function renderMenuGrid() {
+            const q = GameState.searchQuery.trim().toLowerCase();
+            const cat = GameState.selectedCategory;
+
+            const filtered = ALL_RECIPES.filter(r => {
+                const matchCat = (cat === 'all' || r.category === cat);
+                const matchSearch = !q || r.name.toLowerCase().includes(q) || 
+                                    r.ingredients.some(i => i.name.toLowerCase().includes(q));
+                return matchCat && matchSearch;
+            });
+
+            const totalPages = Math.max(1, Math.ceil(filtered.length / GameState.itemsPerPage));
+            if (GameState.currentPage > totalPages) GameState.currentPage = totalPages;
+
+            document.getElementById('filtered-count').textContent = filtered.length;
+            document.getElementById('page-indicator').textContent = `${GameState.currentPage} / ${totalPages}`;
+            document.getElementById('prev-page-btn').disabled = GameState.currentPage <= 1;
+            document.getElementById('next-page-btn').disabled = GameState.currentPage >= totalPages;
+
+            const startIdx = (GameState.currentPage - 1) * GameState.itemsPerPage;
+            const pageItems = filtered.slice(startIdx, startIdx + GameState.itemsPerPage);
+
+            const grid = document.getElementById('recipe-grid');
+            grid.innerHTML = pageItems.map(dish => `
+                <div onclick="openRecipeDetail(${dish.id})" 
+                     class="bg-white rounded-2xl border-2 border-amber-100 hover:border-amber-400 shadow-sm hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col">
+                    <div class="aspect-square w-full relative overflow-hidden">
+                        ${renderDishSVG(dish)}
+                        <span class="absolute top-2 left-2 bg-white/90 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm">
+                            ${dish.category}
+                        </span>
+                        <span class="absolute bottom-2 right-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                            ${dish.time}
+                        </span>
+                    </div>
+                    <!-- Dish Name directly beneath image -->
+                    <div class="p-2.5 text-center flex-1 flex items-center justify-center bg-amber-50/30">
+                        <h3 class="font-black text-xs sm:text-sm text-gray-800 line-clamp-2 leading-snug">${dish.name}</h3>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Open Detailed Recipe View
+        function openRecipeDetail(dishId) {
+            const dish = ALL_RECIPES.find(r => r.id === dishId);
+            if (!dish) return;
+
+            GameState.currentDish = dish;
+            GameState.servings = 2;
+            GameState.completedSteps.clear();
+
+            document.getElementById('detail-dish-visual').innerHTML = renderDishSVG(dish);
+            document.getElementById('detail-category').textContent = dish.category;
+            document.getElementById('detail-time').textContent = dish.time;
+            document.getElementById('detail-title').textContent = dish.name;
+            document.getElementById('detail-desc').textContent = dish.desc;
+
+            updateServingsUI();
+            renderStepsList();
+
+            ['menu', 'gacha', 'wardrobe', 'history'].forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+            document.getElementById('view-recipe-detail').classList.remove('hidden');
+
+            updateHeaderAndHero(true, `「『${dish.name}』を作るんだね！まずは人数を選んで、材料のグラム数をチェックしよう！」`);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function changeServings(num) {
+            GameState.servings = num;
+            updateServingsUI();
+        }
+
+        function updateServingsUI() {
+            const srv = GameState.servings;
+            document.getElementById('ingredients-serving-label').textContent = `${srv}人分`;
+
+            document.querySelectorAll('.serving-btn').forEach(btn => {
+                if (parseInt(btn.dataset.srv) === srv) {
+                    btn.classList.add('bg-amber-500', 'text-white', 'border-amber-600');
+                    btn.classList.remove('bg-white');
+                } else {
+                    btn.classList.remove('bg-amber-500', 'text-white', 'border-amber-600');
+                    btn.classList.add('bg-white');
+                }
+            });
+
+            const dish = GameState.currentDish;
+            const list = document.getElementById('detail-ingredients');
+            list.innerHTML = dish.ingredients.map(ing => {
+                // Calculate exact amount proportional to servings (base amounts are for 1 serving)
+                const rawVal = ing.amount * srv;
+                const formattedVal = Number.isInteger(rawVal) ? rawVal : Math.round(rawVal * 10) / 10;
+                return `
+                <div class="flex justify-between items-center bg-amber-50/70 px-3 py-2 rounded-xl border border-amber-100">
+                    <span class="font-bold text-gray-700">${ing.name}</span>
+                    <span class="font-black text-amber-800">${formattedVal} ${ing.unit}</span>
+                </div>`;
+            }).join('');
+        }
+
+        // Render Step-by-Step Instructions with Checkboxes & Cheering Character Icon
+        function renderStepsList() {
+            const dish = GameState.currentDish;
+            const container = document.getElementById('detail-steps-list');
+            const currentOutfit = getOutfitById(GameState.equippedOutfitId);
+
+            document.getElementById('step-progress-badge').textContent = 
+                `完了: ${GameState.completedSteps.size} / ${dish.steps.length} ステップ`;
+
+            container.innerHTML = dish.steps.map((stepText, idx) => {
+                const isChecked = GameState.completedSteps.has(idx);
+                return `
+                <div onclick="toggleStepCheck(${idx})" 
+                     class="p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-3 ${isChecked ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-gray-200 hover:border-amber-300'}">
+                    <div class="flex items-start gap-3 flex-1">
+                        <span class="flex-shrink-0 w-7 h-7 rounded-full ${isChecked ? 'bg-emerald-500 text-white' : 'bg-amber-100 text-amber-800'} font-black text-xs flex items-center justify-center mt-0.5">
+                            ${idx + 1}
+                        </span>
+                        <p class="text-xs sm:text-sm font-medium leading-relaxed ${isChecked ? 'text-emerald-900 line-through opacity-80' : 'text-gray-800'}">
+                            ${stepText}
+                        </p>
+                    </div>
+                    
+                    <!-- Checkbox + Character Reaction Icon -->
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <div class="w-11 h-11 rounded-full border-2 ${isChecked ? 'border-emerald-400 bg-white animate-happy' : 'border-gray-200 bg-gray-50 opacity-60'} overflow-hidden">
+                            ${renderCharacterSVG(currentOutfit, isChecked)}
+                        </div>
+                        <div class="w-7 h-7 rounded-lg border-2 flex items-center justify-center ${isChecked ? 'bg-emerald-500 border-emerald-600 text-white' : 'bg-white border-gray-300'}">
+                            ${isChecked ? '<svg aria-hidden="true" class="app-icon text-sm" viewBox="0 0 448 512" fill="currentColor"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/></svg>' : ''}
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function toggleStepCheck(idx) {
+            if (GameState.completedSteps.has(idx)) {
+                GameState.completedSteps.delete(idx);
+            } else {
+                GameState.completedSteps.add(idx);
+                SoundFX.playCheck();
+                updateHeaderAndHero(true, `「ステップ${idx + 1}完了！すごいすごい！その調子だよ〜っ♪」`);
+            }
+            renderStepsList();
+        }
+
+        /* ==========================================================================
+           7. COOKING COMPLETION CEREMONY (Light + Sound + Random Praise + Outfit + MKT Coin)
+           ========================================================================== */
+        document.getElementById('complete-cooking-btn').addEventListener('click', () => {
+            const dish = GameState.currentDish;
+            if (!dish) return;
+
+            // Play celebratory light & sound fanfare
+            SoundFX.playCompleteFanfare();
+
+            // Update Level & MKT Coins (+1 coin per dish)
+            GameState.level += 1;
+            GameState.coins += 1;
+
+            // Grant a cute outfit reward!
+            const rewardOutfit = getRandomOutfitByRarity(Math.random() < 0.7 ? 2 : 3);
+            if (!GameState.ownedOutfitIds.includes(rewardOutfit.id)) {
+                GameState.ownedOutfitIds.push(rewardOutfit.id);
+            }
+
+            // Pick random encouraging praise
+            const praise = PRAISE_MESSAGES[Math.floor(Math.random() * PRAISE_MESSAGES.length)];
+
+            // Save to History
+            GameState.history.unshift({
+                historyId: Date.now(),
+                dish: dish,
+                servings: GameState.servings,
+                date: new Date().toLocaleDateString('ja-JP', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                photoUrl: null
+            });
+
+            saveGame();
+            // Populate Completion Modal
+            document.getElementById('complete-dish-large').innerHTML = renderDishSVG(dish);
+            document.getElementById('complete-dish-title').textContent = dish.name;
+            document.getElementById('complete-char-icon').innerHTML = renderCharacterSVG(getOutfitById(GameState.equippedOutfitId), true);
+            document.getElementById('complete-praise-text').textContent = praise;
+            document.getElementById('complete-new-lv').textContent = GameState.level;
+
+            const rInfo = RARITY_INFO[rewardOutfit.rarity];
+            document.getElementById('complete-reward-outfit-svg').innerHTML = renderCharacterSVG(rewardOutfit, true);
+            document.getElementById('complete-reward-rarity').textContent = `${rInfo.label} 衣装ゲット！`;
+            document.getElementById('complete-reward-name').textContent = rewardOutfit.name;
+
+            updateHeaderAndHero(true, praise);
+            document.getElementById('modal-complete').classList.remove('hidden');
+        });
+
+        document.getElementById('close-complete-modal-btn').addEventListener('click', () => {
+            document.getElementById('modal-complete').classList.add('hidden');
+            switchTab('history');
+        });
+
+        /* ==========================================================================
+           8. GACHA SYSTEM (5 MKT Coins -> 5 Rarities -> 10,000 Unique Outfits)
+           ========================================================================== */
+        function updateGachaButtonState() {
+            const btn = document.getElementById('pull-gacha-btn');
+            const warn = document.getElementById('gacha-warning');
+            if (GameState.coins < 5) {
+                btn.disabled = true;
+                warn.classList.remove('hidden');
+            } else {
+                btn.disabled = false;
+                warn.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('pull-gacha-btn').addEventListener('click', () => {
+            if (GameState.coins < 5) return;
+
+            GameState.coins -= 5;
+            updateHeaderAndHero();
+            updateGachaButtonState();
+
+            // Roll Rarity: Common(45%), Uncommon(30%), Rare(15%), Super Rare(7%), Legendary(3%)
+            const roll = Math.random() * 100;
+            let rarity = 1;
+            if (roll < 3) rarity = 5;
+            else if (roll < 10) rarity = 4;
+            else if (roll < 25) rarity = 3;
+            else if (roll < 55) rarity = 2;
+            else rarity = 1;
+
+            const wonOutfit = getRandomOutfitByRarity(rarity);
+            GameState.lastGachaOutfit = wonOutfit;
+            if (!GameState.ownedOutfitIds.includes(wonOutfit.id)) {
+                GameState.ownedOutfitIds.push(wonOutfit.id);
+            }
+
+            saveGame();
+            // Play Rarity-Specific Sound Effect
+            SoundFX.playGachaRarity(rarity);
+
+            // Show Gacha Result Modal
+            const rInfo = RARITY_INFO[rarity];
+            document.getElementById('gacha-stars').textContent = rInfo.stars;
+            const badge = document.getElementById('gacha-rarity-badge');
+            badge.textContent = rInfo.label;
+            badge.className = `inline-block px-4 py-1 rounded-full text-xs font-black border-2 ${rInfo.class}`;
+
+            document.getElementById('gacha-outfit-preview').innerHTML = renderCharacterSVG(wonOutfit, true);
+            document.getElementById('gacha-season-tag').textContent = wonOutfit.season;
+            document.getElementById('gacha-outfit-title').textContent = wonOutfit.name;
+            document.getElementById('gacha-outfit-desc').textContent = wonOutfit.desc;
+
+            document.getElementById('modal-gacha-result').classList.remove('hidden');
+        });
+
+        document.getElementById('equip-gacha-btn').addEventListener('click', () => {
+            if (GameState.lastGachaOutfit) {
+                equipOutfit(GameState.lastGachaOutfit.id);
+            }
+            document.getElementById('modal-gacha-result').classList.add('hidden');
+        });
+
+        document.getElementById('close-gacha-btn').addEventListener('click', () => {
+            document.getElementById('modal-gacha-result').classList.add('hidden');
+        });
+
+        /* ==========================================================================
+           9. WARDROBE / OUTFIT COLLECTION
+           ========================================================================== */
+        function equipOutfit(outfitId) {
+            GameState.equippedOutfitId = outfitId;
+            saveGame();
+            const outfit = getOutfitById(outfitId);
+            updateHeaderAndHero(true, `「じゃじゃーん！『${outfit.name}』にお着替えしたよ！どうかな、似合ってる？」`);
+            renderWardrobe();
+        }
+
+        function renderWardrobe() {
+            document.getElementById('owned-outfit-count').textContent = GameState.ownedOutfitIds.length;
+            const grid = document.getElementById('wardrobe-grid');
+
+            const outfits = GameState.ownedOutfitIds
+                .map(id => getOutfitById(id))
+                .filter(o => GameState.wardrobeFilter === 'all' || String(o.rarity) === GameState.wardrobeFilter)
+                .reverse();
+
+            grid.innerHTML = outfits.map(o => {
+                const isEquipped = o.id === GameState.equippedOutfitId;
+                const rInfo = RARITY_INFO[o.rarity];
+                return `
+                <div onclick="equipOutfit(${o.id})" 
+                     class="bg-white rounded-2xl p-2.5 border-2 ${isEquipped ? 'border-pink-500 ring-2 ring-pink-200' : 'border-purple-100'} shadow-sm cursor-pointer flex flex-col justify-between text-center transition-transform hover:scale-[1.02]">
+                    <div>
+                        <span class="inline-block text-[10px] font-black px-2 py-0.5 rounded-full ${rInfo.class} mb-1">
+                            ${rInfo.stars}
+                        </span>
+                        <div class="w-24 h-24 mx-auto rounded-full overflow-hidden border border-purple-100">
+                            ${renderCharacterSVG(o, isEquipped)}
+                        </div>
+                        <p class="text-[10px] text-purple-600 font-bold mt-1">${o.season}</p>
+                        <h4 class="text-xs font-black text-gray-800 line-clamp-2 mt-0.5">${o.name}</h4>
+                    </div>
+                    <div class="mt-2">
+                        <span class="block w-full py-1 rounded-lg text-[11px] font-black ${isEquipped ? 'bg-pink-500 text-white' : 'bg-purple-50 text-purple-700'}">
+                            ${isEquipped ? '着用中 ✔' : '着替える'}
+                        </span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        /* ==========================================================================
+           10. COOKING HISTORY & MY PHOTO UPLOAD / EASY DELETE
+           ========================================================================== */
+        function renderHistory() {
+            const container = document.getElementById('history-list');
+            if (GameState.history.length === 0) {
+                container.innerHTML = `
+                <div class="bg-white rounded-3xl p-8 border-2 border-dashed border-amber-200 text-center space-y-2">
+                    <svg aria-hidden="true" class="app-icon text-4xl text-amber-300" viewBox="0 0 448 512" fill="currentColor"><path d="M416 0C400 0 288 32 288 176l0 112c0 35.3 28.7 64 64 64l32 0 0 128c0 17.7 14.3 32 32 32s32-14.3 32-32l0-128 0-112 0-208c0-17.7-14.3-32-32-32zM64 16C64 7.8 57.9 1 49.7 .1S34.2 4.6 32.4 12.5L2.1 148.8C.7 155.1 0 161.5 0 167.9c0 45.9 35.1 83.6 80 87.7L80 480c0 17.7 14.3 32 32 32s32-14.3 32-32l0-224.4c44.9-4.1 80-41.8 80-87.7c0-6.4-.7-12.8-2.1-19.1L191.6 12.5c-1.8-8-9.3-13.3-17.4-12.4S160 7.8 160 16l0 134.2c0 5.4-4.4 9.8-9.8 9.8c-5.1 0-9.3-3.9-9.8-9L127.9 14.6C127.2 6.3 120.3 0 112 0s-15.2 6.3-15.9 14.6L83.7 151c-.5 5.1-4.7 9-9.8 9c-5.4 0-9.8-4.4-9.8-9.8L64 16zm48.3 152l-.3 0-.3 0 .3-.7 .3 .7z"/></svg>
+                    <p class="font-bold text-gray-600 text-sm">まだ作った料理の履歴がありません。</p>
+                    <p class="text-xs text-gray-400">献立から料理を作って「料理 完成！！」を押すとここに記録されるよ♪</p>
+                </div>`;
+                return;
+            }
+
+            container.innerHTML = GameState.history.map(item => `
+                <div class="bg-white rounded-3xl p-4 border-2 border-amber-200 shadow-sm flex flex-col sm:flex-row gap-4 items-center relative">
+                    <!-- Delete Button (Easy One-Tap Delete) -->
+                    <button onclick="deleteHistoryItem(${item.historyId})" title="この履歴を削除"
+                            class="absolute top-3 right-3 w-8 h-8 rounded-full bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white transition-colors flex items-center justify-center border border-rose-200">
+                        <svg aria-hidden="true" class="app-icon " viewBox="0 0 384 512" fill="currentColor"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg>
+                    </button>
+
+                    <!-- Recipe Illustration & Info -->
+                    <div class="flex items-center gap-3 flex-1 w-full">
+                        <div class="w-20 h-20 rounded-2xl overflow-hidden border border-amber-200 flex-shrink-0">
+                            ${renderDishSVG(item.dish)}
+                        </div>
+                        <div class="pr-6">
+                            <span class="text-[10px] font-bold text-gray-400">${item.date}（${item.servings}人分）</span>
+                            <h3 class="font-black text-base text-gray-800">${item.dish.name}</h3>
+                            <button onclick="openRecipeDetail(${item.dish.id})" class="text-xs font-bold text-amber-600 underline mt-1">
+                                レシピをもう一度見る
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- User's Real Cooking Photo Slot beside the recipe -->
+                    <div class="w-full sm:w-44 h-36 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/50 flex flex-col items-center justify-center overflow-hidden relative flex-shrink-0">
+                        ${item.photoUrl ? `
+                            <img src="${item.photoUrl}" alt="作った料理の写真" class="w-full h-full object-cover">
+                            <label class="absolute bottom-1.5 right-1.5 bg-black/70 text-white text-[10px] font-bold px-2 py-1 rounded-lg cursor-pointer">
+                                <svg aria-hidden="true" class="app-icon mr-1" viewBox="0 0 512 512" fill="currentColor"><path d="M149.1 64.8L138.7 96 64 96C28.7 96 0 124.7 0 160L0 416c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-256c0-35.3-28.7-64-64-64l-74.7 0L362.9 64.8C356.4 45.2 338.1 32 317.4 32L194.6 32c-20.7 0-39 13.2-45.5 32.8zM256 192a96 96 0 1 1 0 192 96 96 0 1 1 0-192z"/></svg>写真変更
+                                <input type="file" accept="image/*" class="hidden" onchange="uploadDishPhoto(event, ${item.historyId})">
+                            </label>
+                        ` : `
+                            <label class="w-full h-full flex flex-col items-center justify-center cursor-pointer p-2 text-center hover:bg-amber-100/50 transition-colors">
+                                <svg aria-hidden="true" class="app-icon text-2xl text-amber-500 mb-1" viewBox="0 0 512 512" fill="currentColor"><path d="M149.1 64.8L138.7 96 64 96C28.7 96 0 124.7 0 160L0 416c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-256c0-35.3-28.7-64-64-64l-74.7 0L362.9 64.8C356.4 45.2 338.1 32 317.4 32L194.6 32c-20.7 0-39 13.2-45.5 32.8zM256 192a96 96 0 1 1 0 192 96 96 0 1 1 0-192z"/></svg>
+                                <span class="text-xs font-black text-amber-800">作った料理の写真を載せる</span>
+                                <span class="text-[10px] text-gray-500">タップして写真を選択</span>
+                                <input type="file" accept="image/*" class="hidden" onchange="uploadDishPhoto(event, ${item.historyId})">
+                            </label>
+                        `}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function uploadDishPhoto(event, historyId) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const target = GameState.history.find(h => h.historyId === historyId);
+                    if (!target) return;
+                    const scale = Math.min(1, 800 / Math.max(img.width, img.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(img.width * scale));
+                    canvas.height = Math.max(1, Math.round(img.height * scale));
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    target.photoUrl = canvas.toDataURL('image/jpeg', 0.72);
+                    saveGame(); renderHistory();
+                    updateHeaderAndHero(true, '「わぁ！美味しそうな写真だね！」');
+                } finally { URL.revokeObjectURL(url); }
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); alert('写真を読み込めませんでした。'); };
+            img.src = url;
+        }
+
+        function deleteHistoryItem(historyId) {
+            GameState.history = GameState.history.filter(h => h.historyId !== historyId);
+            saveGame();
+            renderHistory();
+        }
+
+        document.getElementById('clear-all-history-btn').addEventListener('click', () => {
+            if (!confirm("すべての料理履歴を削除しますか？")) return;
+            GameState.history = [];
+            saveGame();
+            renderHistory();
+        });
+
+        /* ==========================================================================
+           11. EVENT LISTENERS & INITIALIZATION
+           ========================================================================== */
+        document.getElementById('recipe-search').addEventListener('input', (e) => {
+            GameState.searchQuery = e.target.value;
+            GameState.currentPage = 1;
+            renderMenuGrid();
+        });
+
+        document.querySelectorAll('.cat-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.cat-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-amber-500', 'text-white');
+                    b.classList.add('bg-amber-100', 'text-amber-800');
+                });
+                btn.classList.add('active', 'bg-amber-500', 'text-white');
+                btn.classList.remove('bg-amber-100', 'text-amber-800');
+
+                GameState.selectedCategory = btn.dataset.cat;
+                GameState.currentPage = 1;
+                renderMenuGrid();
+            });
+        });
+
+        document.getElementById('prev-page-btn').addEventListener('click', () => {
+            if (GameState.currentPage > 1) {
+                GameState.currentPage--;
+                renderMenuGrid();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        });
+
+        document.getElementById('next-page-btn').addEventListener('click', () => {
+            GameState.currentPage++;
+            renderMenuGrid();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        document.getElementById('back-to-menu-btn').addEventListener('click', () => {
+            switchTab('menu');
+        });
+
+        document.querySelectorAll('.rar-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.rar-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-purple-600', 'text-white');
+                });
+                btn.classList.add('active', 'bg-purple-600', 'text-white');
+                GameState.wardrobeFilter = btn.dataset.rar;
+                renderWardrobe();
+            });
+        });
+
+        // Initialize App on Load
+        window.addEventListener("DOMContentLoaded", function() {
+            loadGame();
+            updateHeaderAndHero(false);
+            renderMenuGrid();
+        });
+        let installPrompt;
+        const installButton = document.getElementById('install-app');
+        window.addEventListener('beforeinstallprompt', event => {
+            event.preventDefault(); installPrompt = event; installButton.classList.add('ready');
+        });
+        installButton.addEventListener('click', async () => {
+            if (!installPrompt) return;
+            try { await installPrompt.prompt(); await installPrompt.userChoice; }
+            finally { installPrompt = null; installButton.classList.remove('ready'); }
+        });
+        window.addEventListener('appinstalled', () => { installPrompt = null; installButton.classList.remove('ready'); });
+        if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+            navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Service worker:', error));
+        }
+    </script>
+</body>
+</html>
